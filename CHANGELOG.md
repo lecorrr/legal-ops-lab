@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 (2026-12-22)
+
+- The lab has a small network of its own and no longer uses one of the 30 that Docker keeps for
+  all projects, so it starts on a computer where those have run out. To update an earlier
+  version, run `make down` first; the data stays.
+- The admin area of the site is in Ukrainian also while a new version of WordPress is not
+  translated yet: the image takes the newest translation there is.
+
 ## 0.1.1 (2026-12-22)
 
 - `make up` and `make test` work with Compose 2.24 and newer. On all but the latest releases they

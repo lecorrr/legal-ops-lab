@@ -185,6 +185,14 @@ services:
     environment:
       MP_MAX_MESSAGES: "1000"
 
+networks:
+  default:
+    ipam:
+      config:
+        # Left alone, Docker takes one of its 30 blocks of thousands of addresses for every
+        # project, and a computer with many projects runs out of them.
+        - subnet: ${SUBNET:-10.213.7.0/26}
+
 volumes:
   db-data:
   crm-data:

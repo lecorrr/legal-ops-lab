@@ -16,16 +16,21 @@ RUN set -eux; \
     chown -R root:root .; \
     chown www-data:www-data wp-content/uploads
 
-# WordPress itself in Ukrainian, for the admin area and dates. A version that is only just out
-# may not be translated yet; the site then works with English dates and an English admin area.
+# WordPress itself in Ukrainian, for the admin area and dates. WordPress.org names the newest
+# translation there is, which can be the one of an earlier version. Without any, the site works
+# with English dates and an English admin area.
 RUN set -eux; \
     mkdir wp-content/languages; \
     version="$(php -r 'require "wp-includes/version.php"; echo $wp_version;')"; \
-    if curl -fsSL -o /tmp/uk.zip "https://downloads.wordpress.org/translation/core/$version/uk.zip"; then \
+    package="$(curl -fsSL "https://api.wordpress.org/translations/core/1.0/?version=$version" \
+        | php -r '$answer = json_decode(stream_get_contents(STDIN), true); \
+            echo array_column($answer["translations"] ?? [], "package", "language")["uk"] ?? "";')"; \
+    if [ "${package#https://downloads.wordpress.org/}" != "$package" ] \
+        && curl -fsSL -o /tmp/uk.zip "$package"; then \
         php -r '$zip = new ZipArchive(); exit($zip->open("/tmp/uk.zip") === true && $zip->extractTo("wp-content/languages") ? 0 : 1);'; \
         rm /tmp/uk.zip; \
     else \
-        echo "WARNING: there is no Ukrainian translation of WordPress $version"; \
+        echo "WARNING: got no Ukrainian translation for WordPress $version"; \
     fi
 
 COPY php.ini "$PHP_INI_DIR/conf.d/site.ini"

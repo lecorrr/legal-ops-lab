@@ -187,6 +187,12 @@ def test_an_editor_adds_a_page_with_a_form_in_two_languages(editor: Site) -> Non
         assert page.hidden["request"]["language"] == language
 
 
+def test_the_admin_area_is_in_ukrainian(site: Site) -> None:
+    if "uk" not in wp("eval", "echo implode(' ', get_available_languages());").split():
+        pytest.skip("this image was built without the Ukrainian translation of WordPress")
+    assert site.page("/wp-login.php").language == "uk"
+
+
 def test_only_an_administrator_sees_the_list_of_requests(editor: Site) -> None:
     path = "/wp-admin/admin.php?page=legal-intake"
     assert "/wp-login.php" in Site().http.get(path).headers["location"]

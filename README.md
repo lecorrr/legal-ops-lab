@@ -3,7 +3,7 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.1.1 has the first two parts: the firm's website, its CRM, and the way a request
+Version 0.1.2 has the first two parts: the firm's website, its CRM, and the way a request
 takes from one to the other. The [roadmap](#roadmap) lists the parts still to come.
 
 ![The home page of the site](docs/images/site.png)
@@ -71,7 +71,8 @@ Three things to try:
 
 `make down` stops the lab and keeps its data; until then it comes back by itself after a restart
 or a power cut. It uses less than 1 GB of memory. Ports 7443 and 7080 are open on this computer
-only; to change them, put `HTTPS_PORT` and `HTTP_PORT` in a file called `.env`.
+only, and the containers use the network 10.213.7.0/26. To change them, run `make down` and put
+`HTTPS_PORT`, `HTTP_PORT` and `SUBNET` in a file called `.env`.
 
 ## Checks
 

@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Legal Intake
  * Description: Request forms that hand every request to the CRM and keep it until the CRM has it.
- * Version: 0.1.1
+ * Version: 0.1.2
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Author: lecor

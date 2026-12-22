@@ -1,6 +1,6 @@
 [project]
 name = "legal-ops-lab-e2e"
-version = "0.1.1"
+version = "0.1.2"
 description = "End-to-end tests of the lab against its running containers"
 requires-python = ">=3.12"
 dependencies = ["httpx", "playwright", "pytest"]
