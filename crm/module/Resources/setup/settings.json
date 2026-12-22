@@ -1,0 +1,51 @@
+{
+    "tabList": ["Inquiry", "Lead", "Matter", "Account", "Contact", "Task", "Meeting", "PracticeArea"],
+    "quickCreateList": ["Inquiry", "Lead", "Matter", "Contact", "Task"],
+    "globalSearchEntityList": ["Inquiry", "Lead", "Matter", "Account", "Contact"],
+    "assignmentEmailNotifications": true,
+    "assignmentEmailNotificationsEntityList": ["Inquiry", "Lead", "Matter", "Task"],
+    "currencyList": ["UAH"],
+    "baseCurrency": "UAH",
+    "defaultCurrency": "UAH",
+    "phoneNumberPreferredCountryList": ["ua", "pl", "ee", "pt"],
+    "adminNotificationsNewVersion": false,
+    "dashboardLayout": [
+        {
+            "name": "Звернення",
+            "layout": [
+                {"id": "legal-overdue", "name": "Records", "x": 0, "y": 0, "width": 2, "height": 2},
+                {"id": "legal-conflicts", "name": "Records", "x": 2, "y": 0, "width": 2, "height": 2},
+                {"id": "legal-open", "name": "Records", "x": 0, "y": 2, "width": 4, "height": 5}
+            ]
+        }
+    ],
+    "dashletsOptions": {
+        "legal-overdue": {
+            "title": "Без відповіді в строк",
+            "entityType": "Inquiry",
+            "primaryFilter": "overdue",
+            "sortBy": "responseDueAt",
+            "sortDirection": "asc",
+            "displayRecords": 5,
+            "expandedLayout": {"rows": [[{"name": "name", "link": true}, {"name": "responseDueAt"}], [{"name": "practiceArea"}, {"name": "assignedUser"}]]}
+        },
+        "legal-conflicts": {
+            "title": "Перевірити конфлікт інтересів",
+            "entityType": "Inquiry",
+            "primaryFilter": "conflictReview",
+            "sortBy": "createdAt",
+            "sortDirection": "asc",
+            "displayRecords": 5,
+            "expandedLayout": {"rows": [[{"name": "name", "link": true}, {"name": "createdAt"}], [{"name": "opposingParty"}]]}
+        },
+        "legal-open": {
+            "title": "Відкриті звернення",
+            "entityType": "Inquiry",
+            "primaryFilter": "open",
+            "sortBy": "createdAt",
+            "sortDirection": "desc",
+            "displayRecords": 10,
+            "expandedLayout": {"rows": [[{"name": "name", "link": true}, {"name": "status"}], [{"name": "practiceArea"}, {"name": "responseDueAt"}]]}
+        }
+    }
+}

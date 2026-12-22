@@ -1,0 +1,12 @@
+{
+    "name": "Робочий час",
+    "timeZone": "Europe/Kyiv",
+    "timeRanges": [["09:00", "18:00"]],
+    "weekday0": false,
+    "weekday1": true,
+    "weekday2": true,
+    "weekday3": true,
+    "weekday4": true,
+    "weekday5": true,
+    "weekday6": false
+}

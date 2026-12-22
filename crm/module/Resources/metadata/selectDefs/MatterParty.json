@@ -1,0 +1,5 @@
+{
+    "accessControlFilterClassNameMap": {
+        "onlyOwn": "Espo\\Modules\\Legal\\Classes\\Select\\MatterParty\\AccessControlFilters\\OnlyOwn"
+    }
+}

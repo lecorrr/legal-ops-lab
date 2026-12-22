@@ -1,0 +1,28 @@
+{
+    "staff": [
+        {"userName": "marta", "firstName": "Марта", "lastName": "Гнатюк", "role": "Intake manager", "areas": ["other"]},
+        {"userName": "ostap", "firstName": "Остап", "lastName": "Вербовий", "role": "Lawyer", "areas": ["trademarks"]},
+        {"userName": "solomiia", "firstName": "Соломія", "lastName": "Дутка", "role": "Lawyer", "areas": ["it-contracts", "personal-data"]},
+        {"userName": "yurii", "firstName": "Юрій", "lastName": "Кравець", "role": "Lawyer", "areas": ["companies-abroad"]}
+    ],
+    "matters": [
+        {
+            "name": "Реєстрація торгової марки «Вигаданий Лис»",
+            "area": "trademarks",
+            "client": "ТОВ «Вигаданий Лис»",
+            "parties": [
+                {"name": "ТОВ «Вигаданий Лис»", "kind": "Company", "role": "Client"},
+                {"name": "ТОВ «Уявна Сова»", "kind": "Company", "role": "Opposing Party"}
+            ]
+        },
+        {
+            "name": "Спір про передачу прав на код",
+            "area": "it-contracts",
+            "client": "Kite Example OÜ",
+            "parties": [
+                {"name": "Kite Example OÜ", "kind": "Company", "role": "Client"},
+                {"name": "Савчук Ігор Петрович", "kind": "Person", "role": "Opposing Party"}
+            ]
+        }
+    ]
+}

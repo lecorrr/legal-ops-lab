@@ -1,0 +1,27 @@
+[
+    {
+        "name": "number",
+        "width": 10,
+        "link": true
+    },
+    {
+        "name": "name",
+        "link": true
+    },
+    {
+        "name": "account",
+        "width": 20
+    },
+    {
+        "name": "practiceArea",
+        "width": 20
+    },
+    {
+        "name": "status",
+        "width": 12
+    },
+    {
+        "name": "assignedUser",
+        "width": 15
+    }
+]

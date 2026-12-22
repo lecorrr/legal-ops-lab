@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Says where the lab is and which file in secrets/ has the password for it.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+port="$(docker compose exec -T edge printenv HTTPS_PORT 2> /dev/null || true)"
+
+if [[ -z $port ]]; then
+    echo "The lab is not running. Start it with: make up" >&2
+    exit 1
+fi
+
+cat <<TEXT
+
+Website   https://www.fictio.test:$port
+          https://www.fictio.test:$port/wp-admin/  user admin, password in secrets/site_admin_password
+CRM       https://crm.fictio.test:$port            user admin, password in secrets/crm_admin_password
+          after "make demo" also marta (intake), ostap, solomiia and yurii (lawyers),
+          password in secrets/demo_password
+Mail      https://mail.fictio.test:$port           everything the lab sends ends up here
+TEXT
+
+if ! getent hosts mail.fictio.test > /dev/null; then
+    cat <<'TEXT'
+
+This computer does not know these names yet. Add them once:
+
+echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test mail.fictio.test" | sudo tee -a /etc/hosts
+TEXT
+fi

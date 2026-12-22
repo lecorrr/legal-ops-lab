@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Installs the site on an empty database and sets the options the repository decides about.
+# Safe to run again: pages that editors have changed stay as they are.
+set -euo pipefail
+
+if ! wp core is-installed 2> /dev/null; then
+    wp core install --url="$SITE_URL" --title=Fictio --admin_user=admin \
+        --admin_email="$SITE_ALERT_EMAIL" --skip-email --prompt=admin_password \
+        < "$SECRETS_DIR/site_admin_password" > /dev/null
+    wp post delete 1 2 3 --force --quiet
+    echo "WordPress is installed"
+fi
+
+wp core update-db --quiet
+wp theme activate fictio --quiet
+wp plugin activate legal-intake --quiet
+wp fictio content seed
+
+declare -A options=(
+    [blogname]="Fictio"
+    [blogdescription]="Юридична фірма для IT-компаній"
+    [WPLANG]="uk"
+    [timezone_string]="Europe/Kyiv"
+    [date_format]="j F Y"
+    [time_format]="H:i"
+    [start_of_week]="1"
+    [permalink_structure]="/articles/%postname%/"
+    [default_comment_status]="closed"
+    [default_ping_status]="closed"
+    [show_avatars]="0"
+    [show_on_front]="page"
+    [page_on_front]="$(wp post list --post_type=page --name=home --field=ID)"
+    [wp_page_for_privacy_policy]="$(wp post list --post_type=page --name=privacy --post_parent=0 --field=ID)"
+    [default_category]="$(wp term list category --slug=uk --field=term_id)"
+)
+
+for name in "${!options[@]}"; do
+    wp option update "$name" "${options[$name]}" --quiet
+done
+
+# Every article is either "uk" or "en"; a third category would only be picked by mistake.
+uncategorized="$(wp term list category --slug=uncategorized --field=term_id)"
+
+if [[ -n $uncategorized ]]; then
+    wp term delete category "$uncategorized" --quiet
+fi
+
+wp rewrite flush --quiet
+echo "The site is set up"

@@ -1,0 +1,47 @@
+import os
+from collections.abc import Iterator
+
+import pytest
+from playwright.sync_api import Browser, sync_playwright
+
+from lab import Crm, Site, WebsiteKey, close_clients, compose, forget_failures, use_lab_names
+
+use_lab_names()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def demo_data() -> None:
+    compose("exec", "-T", "-u", "www-data", "crm", "bin/command", "legal:demo")
+
+
+@pytest.fixture(autouse=True)
+def clean_start() -> Iterator[None]:
+    forget_failures()
+    yield
+    close_clients()
+
+
+@pytest.fixture
+def site() -> Site:
+    return Site()
+
+
+@pytest.fixture
+def crm() -> Crm:
+    return Crm()
+
+
+@pytest.fixture
+def website_key() -> WebsiteKey:
+    return WebsiteKey()
+
+
+@pytest.fixture(scope="session")
+def browser() -> Iterator[Browser]:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.environ.get("E2E_BROWSER"),
+            args=["--host-resolver-rules=MAP *.fictio.test 127.0.0.1", "--no-proxy-server"],
+        )
+        yield browser
+        browser.close()

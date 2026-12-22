@@ -1,0 +1,27 @@
+{
+    "fields": {
+        "name": "Name",
+        "kind": "Kind",
+        "role": "Role",
+        "registrationCode": "Registration Code",
+        "matter": "Matter"
+    },
+    "links": {
+        "matter": "Matter"
+    },
+    "options": {
+        "kind": {
+            "Company": "Company",
+            "Person": "Person"
+        },
+        "role": {
+            "Client": "Client",
+            "Opposing Party": "Opposing Party",
+            "Third Party": "Third Party",
+            "Opposing Counsel": "Opposing Counsel"
+        }
+    },
+    "labels": {
+        "Create MatterParty": "Create Party"
+    }
+}

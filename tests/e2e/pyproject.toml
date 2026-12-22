@@ -1,0 +1,29 @@
+[project]
+name = "legal-ops-lab-e2e"
+version = "0.1.0"
+description = "End-to-end tests of the lab against its running containers"
+requires-python = ">=3.12"
+dependencies = ["httpx", "playwright", "pytest"]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+package = false
+# New releases wait a week, so that a poisoned one is found before it gets here.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C90", "PL", "PT", "RET", "BLE", "S", "DTZ", "PTH", "T20", "PERF"]
+ignore = ["PLR2004", "PLC0415", "RUF001", "RUF002", "RUF003", "S101", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+pythonpath = ["."]
+filterwarnings = ["error"]

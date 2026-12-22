@@ -1,0 +1,16 @@
+{
+    "fields": {
+        "practiceArea": "Практика",
+        "language": "Мова"
+    },
+    "links": {
+        "inquiries": "Звернення",
+        "practiceArea": "Практика"
+    },
+    "options": {
+        "language": {
+            "uk": "Українська",
+            "en": "Англійська"
+        }
+    }
+}

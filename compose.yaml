@@ -1,0 +1,181 @@
+name: legal-ops-lab
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  edge:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    environment:
+      HTTPS_PORT: ${HTTPS_PORT:-7443}
+      HTTP_PORT: ${HTTP_PORT:-7080}
+    ports:
+      - 127.0.0.1:${HTTPS_PORT:-7443}:${HTTPS_PORT:-7443}
+      - 127.0.0.1:${HTTP_PORT:-7080}:${HTTP_PORT:-7080}
+    volumes:
+      - ./edge/Caddyfile:/etc/caddy/Caddyfile:ro
+    # Certificates are issued again at every start, so they always fit the authority in secrets/.
+    tmpfs: [/data, /config]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    secrets: [ca.crt, ca.key]
+    networks:
+      default:
+        # The containers reach the sites by the same names and port as a browser does.
+        aliases: [www.fictio.test, crm.fictio.test]
+
+  db:
+    <<: *service
+    image: mariadb:11.8.10
+    environment:
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - db-data:/var/lib/mysql
+    secrets: [db_root_password]
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  databases:
+    <<: *service
+    image: mariadb:11.8.10
+    restart: "no"
+    entrypoint: /databases.sh
+    volumes:
+      - ./db/databases.sh:/databases.sh:ro
+    secrets: [db_root_password, site_db_password, crm_db_password]
+    depends_on:
+      db: {condition: service_healthy}
+
+  crm: &crm
+    <<: *service
+    build: crm
+    image: legal-ops-lab/crm:${VERSION:-dev}
+    environment:
+      ESPOCRM_DATABASE_HOST: db
+      ESPOCRM_DATABASE_NAME: crm
+      ESPOCRM_DATABASE_USER: crm
+      ESPOCRM_DATABASE_PASSWORD_FILE: /run/secrets/crm_db_password
+      ESPOCRM_ADMIN_USERNAME: admin
+      ESPOCRM_ADMIN_PASSWORD_FILE: /run/secrets/crm_admin_password
+      ESPOCRM_SITE_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+      ESPOCRM_LANGUAGE: uk_UA
+      ESPOCRM_TIME_ZONE: Europe/Kyiv
+      ESPOCRM_DATE_FORMAT: DD.MM.YYYY
+      ESPOCRM_TIME_FORMAT: HH:mm
+      ESPOCRM_WEEK_START: "1"
+      ESPOCRM_CONFIG_APPLICATION_NAME: Fictio CRM
+      ESPOCRM_CONFIG_OUTBOUND_EMAIL_FROM_ADDRESS: crm@fictio.test
+      ESPOCRM_CONFIG_OUTBOUND_EMAIL_FROM_NAME: Fictio CRM
+      LEGAL_SMTP_HOST: mail
+      LEGAL_SMTP_PORT: "1025"
+      LEGAL_WEBSITE_API_KEY_FILE: /run/secrets/website_api_key
+      LEGAL_WEBSITE_API_SECRET_FILE: /run/secrets/website_api_secret
+      LEGAL_DEMO_PASSWORD_FILE: /run/secrets/demo_password
+    volumes:
+      - crm-data:/var/www/html/data
+      - crm-custom:/var/www/html/custom/Espo/Custom
+      - crm-client-custom:/var/www/html/client/custom
+    secrets: [crm_db_password, crm_admin_password, website_api_key, website_api_secret, demo_password]
+    depends_on:
+      databases: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, "http://localhost/api/v1/Settings"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+  crm-daemon:
+    <<: *crm
+    entrypoint: docker-daemon.sh
+    command: []
+    depends_on:
+      crm-setup: {condition: service_completed_successfully}
+    healthcheck: {disable: true}
+
+  crm-setup:
+    <<: *crm
+    restart: "no"
+    user: www-data
+    command: [bash, -c, "bin/command rebuild && bin/command legal:setup"]
+    depends_on:
+      crm: {condition: service_healthy}
+    healthcheck: {disable: true}
+
+  site: &site
+    <<: *service
+    build: site
+    image: legal-ops-lab/site:${VERSION:-dev}
+    environment:
+      SECRETS_DIR: /run/secrets
+      SITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
+      SITE_ENVIRONMENT: production
+      SITE_DB_HOST: db
+      SITE_SMTP_HOST: mail
+      SITE_SMTP_PORT: "1025"
+      SITE_MAIL_FROM: site@fictio.test
+      SITE_ALERT_EMAIL: it@fictio.test
+      CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+    volumes:
+      - site-uploads:/usr/src/wordpress/wp-content/uploads
+    read_only: true
+    tmpfs: [/tmp, /run/apache2, /run/lock/apache2]
+    cap_drop: [ALL]
+    secrets: [ca.crt, site_db_password, site_salt, site_admin_password, website_api_key, website_api_secret]
+    depends_on:
+      site-setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, -H, "X-Forwarded-Proto: https", "http://localhost/wp-json/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  site-setup:
+    <<: *site
+    restart: "no"
+    command: site-setup
+    depends_on:
+      databases: {condition: service_completed_successfully}
+    healthcheck: {disable: true}
+
+  site-cron:
+    <<: *site
+    command: site-cron
+    healthcheck: {disable: true}
+
+  mail:
+    <<: *service
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: "1000"
+
+volumes:
+  db-data:
+  crm-data:
+  crm-custom:
+  crm-client-custom:
+  site-uploads:
+
+secrets:
+  ca.crt: {file: secrets/ca.crt}
+  ca.key: {file: secrets/ca.key}
+  db_root_password: {file: secrets/db_root_password}
+  site_db_password: {file: secrets/site_db_password}
+  crm_db_password: {file: secrets/crm_db_password}
+  crm_admin_password: {file: secrets/crm_admin_password}
+  site_admin_password: {file: secrets/site_admin_password}
+  site_salt: {file: secrets/site_salt}
+  website_api_key: {file: secrets/website_api_key}
+  website_api_secret: {file: secrets/website_api_secret}
+  demo_password: {file: secrets/demo_password}

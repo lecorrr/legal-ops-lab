@@ -1,0 +1,3 @@
+{
+    "ownershipCheckerClassName": "Espo\\Modules\\Legal\\Classes\\Acl\\MatterParty\\OwnershipChecker"
+}

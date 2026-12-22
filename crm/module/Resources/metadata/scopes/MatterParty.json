@@ -1,0 +1,11 @@
+{
+    "entity": true,
+    "object": true,
+    "layouts": true,
+    "tab": false,
+    "acl": true,
+    "module": "Legal",
+    "customizable": true,
+    "importable": true,
+    "hasPersonalData": true
+}

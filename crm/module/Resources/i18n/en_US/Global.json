@@ -1,0 +1,14 @@
+{
+    "scopeNames": {
+        "Inquiry": "Inquiry",
+        "Matter": "Matter",
+        "MatterParty": "Matter Party",
+        "PracticeArea": "Practice Area"
+    },
+    "scopeNamesPlural": {
+        "Inquiry": "Inquiries",
+        "Matter": "Matters",
+        "MatterParty": "Matter Parties",
+        "PracticeArea": "Practice Areas"
+    }
+}

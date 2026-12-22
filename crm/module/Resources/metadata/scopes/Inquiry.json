@@ -1,0 +1,14 @@
+{
+    "entity": true,
+    "object": true,
+    "layouts": true,
+    "tab": true,
+    "acl": true,
+    "module": "Legal",
+    "customizable": true,
+    "stream": true,
+    "notifications": true,
+    "statusField": "status",
+    "statusFieldLocked": true,
+    "hasPersonalData": true
+}

@@ -1,0 +1,42 @@
+# WordPress and EspoCRM do not update themselves here, because their code is in the images. New
+# versions arrive as pull requests that the pipeline tests. Images are proposed as soon as they
+# are out: holes in WordPress are used within days. The rest waits a week, so that a poisoned
+# release has time to be caught.
+version: 2
+
+updates:
+  - package-ecosystem: docker
+    directories: ["/site", "/crm", "/tools/php"]
+    schedule:
+      interval: daily
+    groups:
+      images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: daily
+    ignore:
+      - dependency-name: mariadb
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: uv
+    directory: /tests/e2e
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

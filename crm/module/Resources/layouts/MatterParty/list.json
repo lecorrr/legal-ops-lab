@@ -1,0 +1,18 @@
+[
+    {
+        "name": "name",
+        "link": true
+    },
+    {
+        "name": "role",
+        "width": 25
+    },
+    {
+        "name": "kind",
+        "width": 15
+    },
+    {
+        "name": "registrationCode",
+        "width": 15
+    }
+]

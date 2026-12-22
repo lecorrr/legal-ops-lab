@@ -1,0 +1,14 @@
+[
+    {
+        "name": "number",
+        "width": 22,
+        "link": true
+    },
+    {
+        "name": "status",
+        "width": 26
+    },
+    {
+        "name": "createdAt"
+    }
+]

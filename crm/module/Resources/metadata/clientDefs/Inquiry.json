@@ -1,0 +1,24 @@
+{
+    "controller": "controllers/record",
+    "boolFilterList": [
+        "onlyMy"
+    ],
+    "iconClass": "fas fa-inbox",
+    "color": "#1c4fd6",
+    "filterList": [
+        {
+            "name": "open"
+        },
+        {
+            "name": "overdue",
+            "style": "danger"
+        },
+        {
+            "name": "conflictReview",
+            "style": "danger"
+        }
+    ],
+    "defaultFilterData": {
+        "primary": "open"
+    }
+}

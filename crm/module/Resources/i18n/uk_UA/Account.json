@@ -1,0 +1,8 @@
+{
+    "fields": {
+        "registrationCode": "Код ЄДРПОУ"
+    },
+    "links": {
+        "matters": "Справи"
+    }
+}

@@ -1,0 +1,250 @@
+"""Talks to the lab the way a visitor, the website, an employee and an administrator do."""
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import socket
+import ssl
+import subprocess
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[2]
+PORT = os.environ.get("HTTPS_PORT", "7443")
+HTTP_PORT = os.environ.get("HTTP_PORT", "7080")
+SITE = f"https://www.fictio.test:{PORT}"
+CRM = f"https://crm.fictio.test:{PORT}"
+MAIL = f"https://mail.fictio.test:{PORT}"
+
+_resolve = socket.getaddrinfo
+
+
+def _resolve_lab(host: Any, *args: Any, **kwargs: Any) -> Any:
+    is_lab = isinstance(host, str) and host.endswith("fictio.test")
+    return _resolve("127.0.0.1" if is_lab else host, *args, **kwargs)
+
+
+def use_lab_names() -> None:
+    """The lab's names lead to this machine here, with or without a line in /etc/hosts."""
+    socket.getaddrinfo = _resolve_lab
+
+
+def secret(name: str) -> str:
+    return (ROOT / "secrets" / name).read_text().strip()
+
+
+_clients: list[httpx.Client] = []
+
+
+def client(base_url: str) -> httpx.Client:
+    """Trusts only the lab's own certificate authority. Open until close_clients()."""
+    context = ssl.create_default_context(cafile=str(ROOT / "secrets" / "ca.crt"))
+    http = httpx.Client(base_url=base_url, verify=context, timeout=30, trust_env=False)
+    _clients.append(http)
+    return http
+
+
+def close_clients() -> None:
+    while _clients:
+        _clients.pop().close()
+
+
+def compose(*arguments: str) -> str:
+    result = subprocess.run(
+        ["docker", "compose", *arguments], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"docker compose {' '.join(arguments)}: {result.stderr[-2000:]}")
+    return result.stdout
+
+
+def wp(*arguments: str) -> str:
+    return compose("exec", "-T", "site", "wp", *arguments)
+
+
+def forget_failures() -> None:
+    """Empties the counters that stop floods and guessing. All tests come from one address."""
+    wp("transient", "delete", "--all")
+    script = """
+        export MYSQL_PWD="$(cat /run/secrets/db_root_password)"
+        mariadb --user=root crm --execute 'DELETE FROM auth_log_record'
+    """
+    compose("exec", "-T", "db", "sh", "-c", script)
+
+
+def submissions(sql: str) -> list[dict[str, str]]:
+    """Runs SQL on the website's queue; "{table}" stands for its table."""
+    query = json.dumps(sql.replace("{table}", "wp_legal_intake_submissions"))
+    code = f"global $wpdb; echo json_encode($wpdb->get_results({query}, ARRAY_A));"
+    rows: list[dict[str, str]] = json.loads(wp("eval", code))
+    return rows
+
+
+def wait_for[T](read: Callable[[], T | None], what: str, seconds: float = 20) -> T:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        value = read()
+        if value:
+            return value
+        time.sleep(0.5)
+    raise TimeoutError(f"{what} did not happen within {seconds:.0f} s")
+
+
+@dataclass
+class Page(HTMLParser):
+    """What the tests need to know of an HTML page."""
+
+    html: str
+    language: str = ""
+    title: str = ""
+    links: list[str] = field(default_factory=list)
+    headings: list[str] = field(default_factory=list)
+    meta: dict[str, str] = field(default_factory=dict)
+    alternates: dict[str, str] = field(default_factory=dict)
+    canonical: str = ""
+    hidden: dict[str, dict[str, str]] = field(default_factory=dict)
+    _open: str = ""
+
+    def __post_init__(self) -> None:
+        super().__init__()
+        self.feed(self.html)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = {name: value or "" for name, value in attrs}
+        if tag in {"title", "h1"}:
+            self._open = tag
+            if tag == "h1":
+                self.headings.append("")
+        elif tag == "html":
+            self.language = a.get("lang", "")
+        elif tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+        elif tag == "meta" and "content" in a:
+            self.meta[a.get("name") or a.get("property", "")] = a["content"]
+        elif tag == "link" and a.get("rel") == "alternate" and "hreflang" in a:
+            self.alternates[a["hreflang"]] = a["href"]
+        elif tag == "link" and a.get("rel") == "canonical":
+            self.canonical = a["href"]
+        elif tag == "form":
+            self.hidden["current"] = {}
+        elif tag == "input" and a.get("type") == "hidden" and "current" in self.hidden:
+            field_name = a["name"].removeprefix("intake[").removesuffix("]")
+            self.hidden["current"][field_name] = a.get("value", "")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == self._open:
+            self._open = ""
+        if tag == "form" and "current" in self.hidden:
+            values = self.hidden.pop("current")
+            self.hidden[values.get("form", "")] = values
+
+    def handle_data(self, data: str) -> None:
+        if self._open == "title":
+            self.title += data
+        elif self._open == "h1":
+            self.headings[-1] += data
+
+
+def new_request(**changes: str) -> dict[str, str]:
+    return {
+        "name": "Ірина Мельник",
+        "email": f"{uuid.uuid4().hex[:12]}@example.com",
+        "practice": "trademarks",
+        "message": "Хочемо зареєструвати назву.",
+        "consent": "yes",
+        **changes,
+    }
+
+
+class Site:
+    def __init__(self) -> None:
+        self.http = client(SITE)
+
+    def page(self, path: str) -> Page:
+        response = self.http.get(path)
+        response.raise_for_status()
+        return Page(response.text)
+
+    def open_form(self, path: str = "/contacts/", form: str = "request") -> dict[str, str]:
+        """The hidden fields of a form, once it has been open long enough for a person."""
+        fields = self.page(path).hidden[form]
+        time.sleep(2.1)
+        return fields
+
+    def post_page(self, path: str, fields: dict[str, str]) -> httpx.Response:
+        """Sends a form as the browser itself does when the script did not run."""
+        return self.http.post(path, data={f"intake[{name}]": fields[name] for name in fields})
+
+    def send(self, fields: dict[str, str]) -> httpx.Response:
+        """Sends a form as its script does."""
+        return self.http.post("/wp-json/legal-intake/v1/submissions", json=fields)
+
+    def queue(self) -> dict[str, int]:
+        pairs = re.findall(r"^(\w+)\s+(\d+)$", wp("intake", "status"), re.MULTILINE)
+        return {status: int(number) for status, number in pairs}
+
+
+class Crm:
+    """The CRM's API, called as one of its users."""
+
+    def __init__(self, user: str = "admin", signs_in_with: str = "crm_admin_password") -> None:
+        self.http = client(f"{CRM}/api/v1")
+        self.http.auth = (user, secret(signs_in_with))
+
+    def find(self, entity: str, **where: str) -> list[dict[str, Any]]:
+        parameters: dict[str, str] = {}
+        for index, (attribute, value) in enumerate(where.items()):
+            parameters |= {
+                f"where[{index}][type]": "equals",
+                f"where[{index}][attribute]": attribute,
+                f"where[{index}][value]": value,
+            }
+        response = self.http.get(f"/{entity}", params=parameters)
+        response.raise_for_status()
+        records: list[dict[str, Any]] = response.json()["list"]
+        return records
+
+    def inquiry_of(self, email: str) -> dict[str, Any]:
+        found = wait_for(lambda: self.find("Inquiry", email=email), f"the inquiry of {email}")
+        response = self.http.get(f"/Inquiry/{found[0]['id']}")
+        response.raise_for_status()
+        record: dict[str, Any] = response.json()
+        return record
+
+
+class WebsiteKey:
+    """The CRM's API, called with the key that the website has."""
+
+    def __init__(self) -> None:
+        self.http = client(f"{CRM}/api/v1")
+
+    def call(self, method: str, path: str, body: dict[str, Any] | None = None) -> httpx.Response:
+        text = f"{method} /{path}".encode()
+        signature = hmac.new(secret("website_api_secret").encode(), text, hashlib.sha256)
+        credentials = f"{secret('website_api_key')}:{signature.hexdigest()}"
+        return self.http.request(
+            method,
+            f"/{path}",
+            content=None if body is None else json.dumps(body),
+            headers={
+                "Content-Type": "application/json",
+                "X-Hmac-Authorization": base64.b64encode(credentials.encode()).decode(),
+            },
+        )
+
+
+def mail_to(address: str, text: str) -> list[dict[str, Any]]:
+    response = client(MAIL).get("/api/v1/search", params={"query": f'to:{address} "{text}"'})
+    response.raise_for_status()
+    messages: list[dict[str, Any]] = response.json()["messages"]
+    return messages

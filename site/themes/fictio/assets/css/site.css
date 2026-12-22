@@ -1,0 +1,420 @@
+/* Colors, sizes and fonts come from theme.json. Here is only what blocks cannot express. */
+
+:root {
+	--gutter: clamp(1.5rem, 4vw, 4rem);
+}
+
+html {
+	scroll-behavior: smooth;
+}
+
+body {
+	overflow-wrap: break-word;
+	-webkit-font-smoothing: antialiased;
+}
+
+:where(h1, h2, h3) {
+	text-wrap: balance;
+}
+
+:where(p, li) {
+	text-wrap: pretty;
+}
+
+:where(a) {
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+	outline: 3px solid var(--wp--preset--color--insertion);
+	outline-offset: 3px;
+}
+
+/* The template parts have no gaps between them; each section keeps its own distance. */
+.wp-site-blocks > * {
+	margin-block: 0;
+}
+
+/* Header */
+
+.site-header {
+	padding-block: 1.25rem;
+}
+
+.site-header__row {
+	gap: 0.75rem 2rem;
+}
+
+.site-header a {
+	text-decoration: none;
+}
+
+.site-header .wp-block-navigation {
+	gap: 0.25rem 1.625rem;
+}
+
+.site-header .wp-block-navigation a:hover,
+.site-header .current-menu-item a {
+	text-decoration: underline;
+}
+
+.language-switcher {
+	border-left: 1px solid var(--wp--preset--color--line);
+	padding-left: 1.25rem;
+	white-space: nowrap;
+}
+
+/* Text under review: the one device this design is built on. */
+
+.redline {
+	--strike: 100%;
+}
+
+.redline__heading {
+	font-weight: 700;
+	margin-block: 0;
+}
+
+.redline__clause {
+	font-family: var(--wp--preset--font-family--contract);
+	font-size: 1.25rem;
+	line-height: 1.65;
+	margin-block: 0.5rem 0;
+}
+
+.redline del {
+	background: linear-gradient(var(--wp--preset--color--deletion), var(--wp--preset--color--deletion)) 0 58% / var(--strike) 2px no-repeat;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	color: var(--wp--preset--color--deletion);
+	text-decoration: none;
+}
+
+.redline ins {
+	color: var(--wp--preset--color--insertion);
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+/* Screen readers do not say on their own that text is struck out or added. */
+.redline del::before,
+.redline ins::before {
+	clip-path: inset(50%);
+	content: ' [викреслено] ';
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	width: 1px;
+}
+
+.redline ins::before {
+	content: ' [додано] ';
+}
+
+:lang(en) .redline del::before {
+	content: ' [deleted] ';
+}
+
+:lang(en) .redline ins::before {
+	content: ' [added] ';
+}
+
+.redline__comment {
+	background: var(--wp--preset--color--comment);
+	font-size: var(--wp--preset--font-size--small);
+	line-height: 1.5;
+	margin-block: 1.25rem 0;
+	padding: 0.875rem 1rem;
+	position: relative;
+}
+
+.redline__comment strong {
+	display: block;
+}
+
+@media (min-width: 64rem) {
+	.page-main .redline {
+		align-items: start;
+		display: grid;
+		gap: 0 var(--gutter);
+		grid-template-columns: 42rem minmax(0, 1fr);
+	}
+
+	.page-main .redline > * {
+		grid-column: 1;
+	}
+
+	.page-main .redline__comment {
+		grid-column: 2;
+		grid-row: 1 / span 3;
+		margin-block: 0;
+	}
+
+	/* The line that ties a comment to its clause. */
+	.page-main .redline__comment::before {
+		border-top: 1px solid var(--wp--preset--color--line);
+		content: '';
+		position: absolute;
+		right: 100%;
+		top: 1.5rem;
+		width: calc(var(--gutter) - 0.5rem);
+	}
+}
+
+/* Home page */
+
+.landing > .wp-block-post-content > * {
+	margin-block: 0;
+}
+
+.section {
+	padding-block: var(--wp--preset--spacing--50);
+}
+
+.hero {
+	overflow: hidden;
+	padding-block: clamp(2rem, 5vw, 4rem) 0;
+}
+
+.hero > .wp-block-group {
+	display: grid;
+	gap: 1.5rem var(--gutter);
+}
+
+.hero__text {
+	padding-block-end: clamp(0rem, 6vw, 5rem);
+}
+
+.hero__text > .is-layout-flex {
+	gap: 0.75rem 1.5rem;
+	margin-block-start: 2rem;
+}
+
+.hero__text > .is-layout-flex > * {
+	margin-block: 0;
+}
+
+.hero .redline {
+	align-self: end;
+	background: var(--wp--preset--color--paper);
+	padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 6vw, 5rem);
+}
+
+@media (min-width: 64rem) {
+	.hero > .wp-block-group {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+	}
+
+	/* The comment hangs over the edge of the sheet, as in the margin of a document. */
+	.hero .redline__comment {
+		margin-inline: 4rem -4.5rem;
+	}
+}
+
+.practices {
+	list-style: none;
+	margin-block: 2.5rem 0;
+	padding: 0;
+}
+
+.practices li {
+	border-top: 1px solid var(--wp--preset--color--line);
+	display: grid;
+	gap: 0.375rem var(--gutter);
+	margin: 0;
+	padding-block: 1.375rem;
+	position: relative;
+}
+
+.practices li:last-child {
+	border-bottom: 1px solid var(--wp--preset--color--line);
+}
+
+.practices a {
+	font-size: var(--wp--preset--font-size--large);
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	line-height: 1.25;
+	text-decoration: none;
+}
+
+.practices a::after {
+	content: '';
+	inset: 0;
+	position: absolute;
+}
+
+.practices li:hover a {
+	text-decoration: underline;
+}
+
+@media (min-width: 48rem) {
+	.practices li {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	}
+}
+
+.steps {
+	counter-reset: step;
+	display: grid;
+	gap: 2rem var(--gutter);
+	list-style: none;
+	margin-block: 2.5rem 0;
+	padding: 0;
+}
+
+.steps li {
+	counter-increment: step;
+	margin: 0;
+}
+
+.steps li::before {
+	content: counter(step);
+	display: block;
+	font-size: 2.125rem;
+	font-weight: 700;
+	line-height: 1;
+	margin-block-end: 0.75rem;
+}
+
+.steps strong {
+	display: block;
+}
+
+@media (min-width: 48rem) {
+	.steps {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.split {
+	display: grid;
+	gap: 2rem var(--gutter);
+}
+
+@media (min-width: 64rem) {
+	.split {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	}
+}
+
+.articles .wp-block-post-template {
+	gap: 2rem var(--gutter);
+}
+
+.articles .wp-block-post-title {
+	font-size: var(--wp--preset--font-size--large);
+	line-height: 1.25;
+}
+
+.articles .wp-block-post-date {
+	color: var(--wp--preset--color--quiet);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+/* Inner pages */
+
+.page-main {
+	padding-block: clamp(1.5rem, 5vw, 4rem) var(--wp--preset--spacing--50);
+}
+
+.page-main__date {
+	color: var(--wp--preset--color--quiet);
+}
+
+.page-main .wp-block-post-content {
+	margin-block-start: 1.5rem;
+}
+
+.page-main h2 {
+	margin-block-start: 3.5rem;
+}
+
+.page-main .redline {
+	margin-block: 2.5rem;
+}
+
+.wp-block-details {
+	border-top: 1px solid var(--wp--preset--color--line);
+	margin-block: 0;
+	padding-block: 1rem;
+}
+
+h2 + .wp-block-details {
+	margin-block-start: 1.25rem;
+}
+
+.wp-block-details summary {
+	font-weight: 700;
+}
+
+/* Footer */
+
+.site-footer {
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.site-footer a {
+	color: inherit;
+}
+
+.site-footer .wp-block-navigation__container {
+	gap: 0.25rem;
+}
+
+.site-footer__row {
+	display: grid;
+	gap: 1.5rem var(--gutter);
+}
+
+.site-footer__row > * {
+	margin-block: 0;
+}
+
+@media (min-width: 48rem) {
+	.site-footer__row {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr);
+	}
+}
+
+/* The first clause is edited in front of the visitor, once. */
+
+@media (prefers-reduced-motion: no-preference) {
+	.hero .redline del {
+		animation: strike 0.7s 0.9s ease-in-out both;
+	}
+
+	.hero .redline ins {
+		animation: write 0.6s 1.7s ease-out both;
+	}
+
+	.hero .redline__comment {
+		animation: write 0.5s 2.4s ease-out both;
+	}
+}
+
+/* Only in the page editor, which centres the title although the text below starts at the left. */
+.editor-visual-editor__post-title-wrapper .editor-post-title {
+	margin-left: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}
+
+@keyframes strike {
+	from {
+		background-size: 0 2px;
+		color: inherit;
+	}
+}
+
+@keyframes write {
+	from {
+		opacity: 0;
+	}
+}

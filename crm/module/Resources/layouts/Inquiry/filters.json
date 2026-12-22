@@ -1,0 +1,14 @@
+[
+    "status",
+    "practiceArea",
+    "assignedUser",
+    "conflictStatus",
+    "channel",
+    "language",
+    "responseDueAt",
+    "createdAt",
+    "email",
+    "phone",
+    "utmSource",
+    "utmCampaign"
+]

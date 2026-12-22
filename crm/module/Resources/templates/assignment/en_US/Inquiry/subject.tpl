@@ -1,0 +1,1 @@
+{{number}}: new inquiry, respond by {{responseDueAt}}

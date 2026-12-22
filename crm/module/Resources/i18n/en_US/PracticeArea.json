@@ -1,0 +1,16 @@
+{
+    "fields": {
+        "name": "Name",
+        "code": "Website Code",
+        "assignedUser": "Responsible Lawyer",
+        "responseHours": "Respond Within, Working Hours"
+    },
+    "labels": {
+        "Create PracticeArea": "Create Practice Area"
+    },
+    "tooltips": {
+        "code": "The value the website form sends.",
+        "assignedUser": "Gets new inquiries in this area. Whoever is responsible for the area with the code \"other\" gets the inquiries that need a conflict review.",
+        "responseHours": "Counted in the hours of the working time calendar."
+    }
+}

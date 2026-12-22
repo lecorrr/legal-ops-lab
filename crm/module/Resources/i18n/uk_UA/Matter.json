@@ -1,0 +1,28 @@
+{
+    "fields": {
+        "number": "Номер",
+        "name": "Назва",
+        "status": "Статус",
+        "practiceArea": "Практика",
+        "account": "Клієнт",
+        "contact": "Контакт",
+        "openedOn": "Відкрито",
+        "closedOn": "Закрито"
+    },
+    "links": {
+        "parties": "Сторони",
+        "account": "Клієнт",
+        "contact": "Контакт",
+        "practiceArea": "Практика"
+    },
+    "options": {
+        "status": {
+            "Open": "Відкрита",
+            "On Hold": "Призупинена",
+            "Closed": "Закрита"
+        }
+    },
+    "labels": {
+        "Create Matter": "Додати справу"
+    }
+}

@@ -1,0 +1,7 @@
+[
+    {"code": "trademarks", "name": "Торгові марки та авторське право", "responseHours": 4},
+    {"code": "it-contracts", "name": "IT-договори", "responseHours": 4},
+    {"code": "personal-data", "name": "Персональні дані та GDPR", "responseHours": 4},
+    {"code": "companies-abroad", "name": "Компанії за кордоном", "responseHours": 8},
+    {"code": "other", "name": "Інше", "responseHours": 8}
+]

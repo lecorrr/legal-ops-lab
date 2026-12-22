@@ -1,0 +1,91 @@
+{
+    "fields": {
+        "number": "Number",
+        "name": "From",
+        "status": "Status",
+        "channel": "Channel",
+        "form": "Website Form",
+        "language": "Language",
+        "company": "Company",
+        "email": "Email",
+        "phone": "Phone",
+        "practiceArea": "Practice Area",
+        "opposingParty": "Other Side",
+        "message": "Message",
+        "preferredTime": "Preferred Call Time",
+        "conflictStatus": "Conflict of Interest",
+        "conflictDetails": "Check Result",
+        "responseDueAt": "Respond By",
+        "firstResponseAt": "First Response",
+        "lead": "Lead",
+        "contact": "Client Contact",
+        "page": "Page",
+        "referrer": "Referrer",
+        "utmSource": "utm_source",
+        "utmMedium": "utm_medium",
+        "utmCampaign": "utm_campaign",
+        "consentVersion": "Consent Text",
+        "consentAt": "Consent Given",
+        "submittedAt": "Submitted"
+    },
+    "options": {
+        "status": {
+            "New": "New",
+            "In Progress": "In Progress",
+            "Answered": "Answered",
+            "Declined": "Declined",
+            "Spam": "Spam"
+        },
+        "channel": {
+            "Website": "Website",
+            "Phone": "Phone",
+            "Email": "Email",
+            "Messenger": "Messenger",
+            "In Person": "In Person"
+        },
+        "form": {
+            "request": "Request",
+            "callback": "Call me back"
+        },
+        "language": {
+            "uk": "Ukrainian",
+            "en": "English"
+        },
+        "conflictStatus": {
+            "Not Checked": "Not Checked",
+            "Clear": "No Matches",
+            "Review": "Review",
+            "Conflict": "Conflict",
+            "Waived": "Waived"
+        }
+    },
+    "links": {
+        "lead": "Lead",
+        "contact": "Client Contact",
+        "practiceArea": "Practice Area"
+    },
+    "labels": {
+        "Create Inquiry": "Create Inquiry",
+        "Request": "Request",
+        "Conflict check": "Conflict of Interest Check",
+        "Deadlines": "Deadlines",
+        "Source": "Source and Consent"
+    },
+    "presetFilters": {
+        "open": "Open",
+        "overdue": "Overdue",
+        "conflictReview": "Conflict Review"
+    },
+    "tooltips": {
+        "opposingParty": "Whom the dispute or the contract is with. The name is looked up among our clients.",
+        "conflictStatus": "\"Review\" means that a name matched. A person decides: \"Conflict\", \"Waived\" or \"No Matches\"."
+    },
+    "messages": {
+        "conflictSenderIsOpposing": "{name} is the opposing party in matter {matter}.",
+        "conflictOtherSideIsClient": "The other side, {name}, is our client in matter {matter}.",
+        "conflictOtherSideIsKnown": "The other side, {name}, is in our client base.",
+        "conflictChecked": "Names checked: {names}.",
+        "conflictNoOtherSide": "No other side was named, so only the sender was checked.",
+        "conflictNothingToCheck": "Nothing to check: there is no last name, company or other side."
+    }
+}

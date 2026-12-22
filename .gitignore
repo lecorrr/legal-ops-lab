@@ -1,0 +1,10 @@
+/secrets/
+/.env
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.phpunit.result.cache
+.php-cs-fixer.cache
+/out/

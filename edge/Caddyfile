@@ -1,0 +1,58 @@
+{
+	admin off
+	https_port {$HTTPS_PORT}
+	http_port {$HTTP_PORT}
+	# Caddy's own redirects always lead to port 443.
+	auto_https disable_redirects
+	skip_install_trust
+
+	pki {
+		ca lab {
+			name "Fictio lab"
+			root {
+				cert /run/secrets/ca.crt
+				key /run/secrets/ca.key
+			}
+		}
+	}
+}
+
+(lab) {
+	tls {
+		issuer internal {
+			ca lab
+		}
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+	}
+}
+
+http://fictio.test, http://*.fictio.test {
+	redir https://{host}:{$HTTPS_PORT}{uri} permanent
+}
+
+fictio.test {
+	import lab
+	redir https://www.fictio.test:{$HTTPS_PORT}{uri} permanent
+}
+
+www.fictio.test {
+	import lab
+	reverse_proxy site:80
+}
+
+crm.fictio.test {
+	import lab
+	reverse_proxy crm:80
+}
+
+mail.fictio.test {
+	import lab
+	reverse_proxy mail:8025
+}

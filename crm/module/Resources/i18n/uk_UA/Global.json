@@ -1,0 +1,14 @@
+{
+    "scopeNames": {
+        "Inquiry": "Звернення",
+        "Matter": "Справа",
+        "MatterParty": "Сторона справи",
+        "PracticeArea": "Практика"
+    },
+    "scopeNamesPlural": {
+        "Inquiry": "Звернення",
+        "Matter": "Справи",
+        "MatterParty": "Сторони справ",
+        "PracticeArea": "Практики"
+    }
+}

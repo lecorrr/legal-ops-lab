@@ -1,0 +1,45 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "email"
+                },
+                {
+                    "name": "phone"
+                }
+            ],
+            [
+                {
+                    "name": "practiceArea"
+                },
+                {
+                    "name": "channel"
+                }
+            ],
+            [
+                {
+                    "name": "opposingParty"
+                },
+                {
+                    "name": "company"
+                }
+            ],
+            [
+                {
+                    "name": "message",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    }
+]

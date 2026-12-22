@@ -1,0 +1,79 @@
+{
+    "fields": {
+        "name": {
+            "type": "varchar",
+            "maxLength": 100,
+            "required": true
+        },
+        "code": {
+            "type": "varchar",
+            "maxLength": 40,
+            "required": true,
+            "pattern": "[a-z0-9-]+",
+            "tooltip": true
+        },
+        "assignedUser": {
+            "type": "link",
+            "view": "views/fields/user",
+            "tooltip": true
+        },
+        "responseHours": {
+            "type": "int",
+            "min": 1,
+            "max": 80,
+            "default": 4,
+            "required": true,
+            "tooltip": true
+        },
+        "createdAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "modifiedAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "createdBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        },
+        "modifiedBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        }
+    },
+    "links": {
+        "assignedUser": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "createdBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "modifiedBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        }
+    },
+    "collection": {
+        "orderBy": "name",
+        "order": "asc",
+        "textFilterFields": [
+            "name",
+            "code"
+        ]
+    },
+    "indexes": {
+        "code": {
+            "type": "unique",
+            "columns": [
+                "code",
+                "deleteId"
+            ]
+        }
+    },
+    "deleteId": true
+}

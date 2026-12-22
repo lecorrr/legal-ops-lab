@@ -1,0 +1,33 @@
+{
+    "fields": {
+        "registrationCode": {
+            "type": "varchar",
+            "maxLength": 20
+        },
+        "conflictKey": {
+            "type": "varchar",
+            "maxLength": 255,
+            "readOnly": true,
+            "utility": true,
+            "exportDisabled": true,
+            "importDisabled": true,
+            "customizationDisabled": true,
+            "duplicateIgnore": true
+        }
+    },
+    "links": {
+        "matters": {
+            "type": "hasMany",
+            "entity": "Matter",
+            "foreign": "account"
+        }
+    },
+    "indexes": {
+        "conflictKey": {
+            "columns": [
+                "conflictKey",
+                "deleted"
+            ]
+        }
+    }
+}

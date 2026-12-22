@@ -1,0 +1,100 @@
+{
+    "fields": {
+        "name": {
+            "type": "varchar",
+            "maxLength": 200,
+            "required": true,
+            "isPersonalData": true
+        },
+        "kind": {
+            "type": "enum",
+            "options": [
+                "Company",
+                "Person"
+            ],
+            "default": "Company"
+        },
+        "role": {
+            "type": "enum",
+            "options": [
+                "Client",
+                "Opposing Party",
+                "Third Party",
+                "Opposing Counsel"
+            ],
+            "default": "Opposing Party",
+            "style": {
+                "Client": "success",
+                "Opposing Party": "danger"
+            },
+            "displayAsLabel": true
+        },
+        "registrationCode": {
+            "type": "varchar",
+            "maxLength": 20
+        },
+        "matter": {
+            "type": "link",
+            "required": true
+        },
+        "conflictKey": {
+            "type": "varchar",
+            "maxLength": 255,
+            "readOnly": true,
+            "utility": true,
+            "exportDisabled": true,
+            "importDisabled": true,
+            "customizationDisabled": true,
+            "duplicateIgnore": true
+        },
+        "createdAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "modifiedAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "createdBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        },
+        "modifiedBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        }
+    },
+    "links": {
+        "matter": {
+            "type": "belongsTo",
+            "entity": "Matter",
+            "foreign": "parties"
+        },
+        "createdBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "modifiedBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        }
+    },
+    "collection": {
+        "orderBy": "name",
+        "order": "asc",
+        "textFilterFields": [
+            "name",
+            "registrationCode"
+        ]
+    },
+    "indexes": {
+        "conflictKey": {
+            "columns": [
+                "conflictKey",
+                "deleted"
+            ]
+        }
+    }
+}

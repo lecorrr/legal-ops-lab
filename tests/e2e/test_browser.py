@@ -1,0 +1,89 @@
+"""The form as a person meets it: with its script, a keyboard and a phone screen."""
+
+from collections.abc import Iterator
+
+import pytest
+from playwright.sync_api import Browser, Page, expect
+
+from lab import SITE, Crm, Site, new_request, secret
+
+
+@pytest.fixture
+def page(browser: Browser) -> Iterator[Page]:
+    context = browser.new_context(ignore_https_errors=True, viewport={"width": 390, "height": 844})
+    page = context.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on(
+        "console",
+        lambda message: errors.append(message.text) if "Content Security" in message.text else None,
+    )
+    yield page
+    context.close()
+    assert errors == []
+
+
+def test_sends_the_form_without_leaving_the_page(page: Page, crm: Crm) -> None:
+    request = new_request()
+    page.goto(f"{SITE}/trademarks/")
+    form = page.locator("#intake-request")
+    expect(form.get_by_label("Про що питання")).to_have_value("trademarks")
+
+    page.wait_for_timeout(2100)
+    form.get_by_role("button", name="Надіслати звернення").click()
+    expect(form.get_by_role("alert")).to_contain_text("Виправте позначені поля")
+    name = form.get_by_label("Як до вас звертатися")
+    expect(name).to_be_focused()
+    expect(name).to_have_attribute("aria-invalid", "true")
+
+    name.fill(request["name"])
+    form.get_by_label("Електронна пошта").fill(request["email"])
+    form.get_by_label("Що сталося або що потрібно").fill(request["message"])
+    form.get_by_label("Я погоджуюся").check()
+    form.get_by_role("button", name="Надіслати звернення").press("Enter")
+    expect(form.get_by_role("status")).to_contain_text("Звернення отримано.")
+    expect(form.get_by_role("status")).to_be_focused()
+    assert crm.inquiry_of(request["email"])["status"] == "New"
+
+
+def test_keeps_the_text_when_the_connection_is_lost(page: Page) -> None:
+    page.goto(f"{SITE}/en/contacts/")
+    form = page.locator("#intake-request")
+    form.get_by_label("Your name").fill("John")
+    page.context.set_offline(True)
+    form.get_by_role("button", name="Send the request").click()
+    expect(form.get_by_role("alert")).to_contain_text("Your text is still here")
+    expect(form.get_by_label("Your name")).to_have_value("John")
+
+
+@pytest.mark.parametrize("path", ["/", "/en/", "/it-contracts/", "/contacts/", "/articles/"])
+def test_fits_a_phone(page: Page, path: str) -> None:
+    page.goto(SITE + path)
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+
+
+def test_the_menu_opens_on_a_phone(page: Page) -> None:
+    page.goto(f"{SITE}/en/")
+    page.get_by_role("button", name="Open menu").click()
+    page.get_by_role("dialog").get_by_role("link", name="Contracts").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("IT contracts")
+
+
+def test_a_false_alarm_is_released_from_the_list_of_requests(
+    page: Page, site: Site, crm: Crm
+) -> None:
+    request = new_request(website="https://spam.example", message="Це не спам, я просто поспішав.")
+    site.send(site.open_form() | request)
+
+    page.goto(f"{SITE}/wp-login.php")
+    page.locator("#user_login").fill("admin")
+    page.locator("#user_pass").fill(secret("site_admin_password"))
+    page.locator("#wp-submit").click()
+    page.wait_for_url("**/wp-admin/")
+    page.goto(f"{SITE}/wp-admin/admin.php?page=legal-intake")
+
+    # Only suspected spam shows its text here; people read requests in the CRM.
+    row = page.get_by_role("row").filter(has_text=request["message"])
+    row.get_by_role("button").click()
+    expect(row).to_have_count(0)
+    assert crm.inquiry_of(request["email"])["message"] == request["message"]

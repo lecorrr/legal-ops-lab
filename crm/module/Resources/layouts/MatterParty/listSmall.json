@@ -1,0 +1,14 @@
+[
+    {
+        "name": "name",
+        "link": true
+    },
+    {
+        "name": "role",
+        "width": 30
+    },
+    {
+        "name": "kind",
+        "width": 20
+    }
+]

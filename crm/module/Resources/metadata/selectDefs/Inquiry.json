@@ -1,0 +1,7 @@
+{
+    "primaryFilterClassNameMap": {
+        "open": "Espo\\Modules\\Legal\\Classes\\Select\\Inquiry\\PrimaryFilters\\Open",
+        "overdue": "Espo\\Modules\\Legal\\Classes\\Select\\Inquiry\\PrimaryFilters\\Overdue",
+        "conflictReview": "Espo\\Modules\\Legal\\Classes\\Select\\Inquiry\\PrimaryFilters\\ConflictReview"
+    }
+}

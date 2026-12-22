@@ -1,0 +1,27 @@
+{
+    "fields": {
+        "practiceArea": {
+            "type": "link"
+        },
+        "language": {
+            "type": "enum",
+            "options": [
+                "",
+                "uk",
+                "en"
+            ],
+            "default": ""
+        }
+    },
+    "links": {
+        "practiceArea": {
+            "type": "belongsTo",
+            "entity": "PracticeArea"
+        },
+        "inquiries": {
+            "type": "hasMany",
+            "entity": "Inquiry",
+            "foreign": "lead"
+        }
+    }
+}

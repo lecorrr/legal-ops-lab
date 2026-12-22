@@ -1,0 +1,16 @@
+{
+    "fields": {
+        "practiceArea": "Practice Area",
+        "language": "Language"
+    },
+    "links": {
+        "inquiries": "Inquiries",
+        "practiceArea": "Practice Area"
+    },
+    "options": {
+        "language": {
+            "uk": "Ukrainian",
+            "en": "English"
+        }
+    }
+}

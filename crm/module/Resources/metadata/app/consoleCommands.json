@@ -1,0 +1,10 @@
+{
+    "legal:setup": {
+        "className": "Espo\\Modules\\Legal\\Classes\\ConsoleCommands\\Setup",
+        "listed": true
+    },
+    "legal:demo": {
+        "className": "Espo\\Modules\\Legal\\Classes\\ConsoleCommands\\Demo",
+        "listed": true
+    }
+}

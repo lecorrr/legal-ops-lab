@@ -1,0 +1,151 @@
+{
+    "fields": {
+        "number": {
+            "type": "number",
+            "prefix": "M-",
+            "padLength": 5,
+            "readOnly": true
+        },
+        "name": {
+            "type": "varchar",
+            "maxLength": 200,
+            "required": true,
+            "pattern": "$noBadCharacters"
+        },
+        "status": {
+            "type": "enum",
+            "options": [
+                "Open",
+                "On Hold",
+                "Closed"
+            ],
+            "default": "Open",
+            "style": {
+                "Open": "primary",
+                "On Hold": "warning",
+                "Closed": "info"
+            },
+            "displayAsLabel": true,
+            "labelType": "state",
+            "audited": true,
+            "notActualOptions": [
+                "Closed"
+            ],
+            "customizationOptionsReferenceDisabled": true
+        },
+        "practiceArea": {
+            "type": "link"
+        },
+        "account": {
+            "type": "link",
+            "audited": true
+        },
+        "contact": {
+            "type": "link"
+        },
+        "openedOn": {
+            "type": "date",
+            "default": "javascript: return this.dateTime.getToday();"
+        },
+        "closedOn": {
+            "type": "date"
+        },
+        "description": {
+            "type": "text"
+        },
+        "assignedUser": {
+            "type": "link",
+            "view": "views/fields/assigned-user"
+        },
+        "teams": {
+            "type": "linkMultiple",
+            "view": "views/fields/teams"
+        },
+        "createdAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "modifiedAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "createdBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        },
+        "modifiedBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        }
+    },
+    "links": {
+        "practiceArea": {
+            "type": "belongsTo",
+            "entity": "PracticeArea"
+        },
+        "account": {
+            "type": "belongsTo",
+            "entity": "Account",
+            "foreign": "matters"
+        },
+        "contact": {
+            "type": "belongsTo",
+            "entity": "Contact",
+            "foreign": "matters"
+        },
+        "parties": {
+            "type": "hasMany",
+            "entity": "MatterParty",
+            "foreign": "matter"
+        },
+        "assignedUser": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "teams": {
+            "type": "hasMany",
+            "entity": "Team",
+            "relationName": "entityTeam",
+            "layoutRelationshipsDisabled": true
+        },
+        "createdBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "modifiedBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        }
+    },
+    "collection": {
+        "orderBy": "createdAt",
+        "order": "desc",
+        "textFilterFields": [
+            "name",
+            "number"
+        ]
+    },
+    "indexes": {
+        "status": {
+            "columns": [
+                "status",
+                "deleted"
+            ]
+        },
+        "assignedUser": {
+            "columns": [
+                "assignedUserId",
+                "deleted"
+            ]
+        },
+        "createdAtId": {
+            "unique": true,
+            "columns": [
+                "createdAt",
+                "id"
+            ]
+        }
+    }
+}

@@ -1,0 +1,91 @@
+{
+    "fields": {
+        "number": "Номер",
+        "name": "Хто звернувся",
+        "status": "Статус",
+        "channel": "Звідки",
+        "form": "Форма на сайті",
+        "language": "Мова",
+        "company": "Компанія",
+        "email": "Електронна пошта",
+        "phone": "Телефон",
+        "practiceArea": "Практика",
+        "opposingParty": "Друга сторона",
+        "message": "Повідомлення",
+        "preferredTime": "Зручний час для дзвінка",
+        "conflictStatus": "Конфлікт інтересів",
+        "conflictDetails": "Що показала перевірка",
+        "responseDueAt": "Відповісти до",
+        "firstResponseAt": "Перша відповідь",
+        "lead": "Лід",
+        "contact": "Контакт клієнта",
+        "page": "Сторінка",
+        "referrer": "Перейшли з",
+        "utmSource": "Джерело (utm_source)",
+        "utmMedium": "Канал (utm_medium)",
+        "utmCampaign": "Кампанія (utm_campaign)",
+        "consentVersion": "Текст згоди",
+        "consentAt": "Згоду надано",
+        "submittedAt": "Надіслано"
+    },
+    "options": {
+        "status": {
+            "New": "Нове",
+            "In Progress": "В роботі",
+            "Answered": "Відповіли",
+            "Declined": "Відмовили",
+            "Spam": "Спам"
+        },
+        "channel": {
+            "Website": "Сайт",
+            "Phone": "Телефон",
+            "Email": "Пошта",
+            "Messenger": "Месенджер",
+            "In Person": "Особисто"
+        },
+        "form": {
+            "request": "Заявка",
+            "callback": "Передзвоніть мені"
+        },
+        "language": {
+            "uk": "Українська",
+            "en": "Англійська"
+        },
+        "conflictStatus": {
+            "Not Checked": "Не перевірено",
+            "Clear": "Збігів немає",
+            "Review": "Перевірити",
+            "Conflict": "Є конфлікт",
+            "Waived": "Знято"
+        }
+    },
+    "links": {
+        "lead": "Лід",
+        "contact": "Контакт клієнта",
+        "practiceArea": "Практика"
+    },
+    "labels": {
+        "Create Inquiry": "Додати звернення",
+        "Request": "Звернення",
+        "Conflict check": "Перевірка конфлікту інтересів",
+        "Deadlines": "Строки",
+        "Source": "Джерело і згода"
+    },
+    "presetFilters": {
+        "open": "Відкриті",
+        "overdue": "Без відповіді в строк",
+        "conflictReview": "Перевірити конфлікт"
+    },
+    "tooltips": {
+        "opposingParty": "З ким спір або договір. За цією назвою шукаємо збіги серед наших клієнтів.",
+        "conflictStatus": "«Перевірити» означає, що знайшовся збіг за назвою. Рішення ухвалює людина: «Є конфлікт», «Знято» або «Збігів немає»."
+    },
+    "messages": {
+        "conflictSenderIsOpposing": "{name} є протилежною стороною у справі {matter}.",
+        "conflictOtherSideIsClient": "Друга сторона, {name}, є нашим клієнтом у справі {matter}.",
+        "conflictOtherSideIsKnown": "Друга сторона, {name}, є в нашій базі клієнтів.",
+        "conflictChecked": "Перевірено назви: {names}.",
+        "conflictNoOtherSide": "Другу сторону не вказано, тому перевірено лише того, хто звернувся.",
+        "conflictNothingToCheck": "Перевіряти нічого: немає прізвища, компанії та другої сторони."
+    }
+}

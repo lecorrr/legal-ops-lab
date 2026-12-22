@@ -1,0 +1,27 @@
+{
+    "fields": {
+        "name": "Назва або ім'я",
+        "kind": "Хто це",
+        "role": "Роль",
+        "registrationCode": "Код ЄДРПОУ",
+        "matter": "Справа"
+    },
+    "links": {
+        "matter": "Справа"
+    },
+    "options": {
+        "kind": {
+            "Company": "Компанія",
+            "Person": "Людина"
+        },
+        "role": {
+            "Client": "Клієнт",
+            "Opposing Party": "Протилежна сторона",
+            "Third Party": "Третя особа",
+            "Opposing Counsel": "Юрист другої сторони"
+        }
+    },
+    "labels": {
+        "Create MatterParty": "Додати сторону"
+    }
+}

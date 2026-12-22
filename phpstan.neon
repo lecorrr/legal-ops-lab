@@ -1,0 +1,18 @@
+parameters:
+    level: 8
+    tmpDir: /tmp/phpstan
+    paths:
+        - crm/module
+        - site/mu-plugins
+        - site/plugins
+        - site/themes/fictio/functions.php
+    bootstrapFiles:
+        - tools/php/constants.php
+    scanDirectories:
+        - /reference/wp-cli
+        - /reference/wordpress/wp-includes
+        - /reference/wordpress/wp-admin/includes
+        - /reference/espocrm/application
+        - /reference/espocrm/vendor
+    dynamicConstantNames:
+        - WP_CLI

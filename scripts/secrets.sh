@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Creates the lab's passwords, keys and certificate authority in secrets/. Files that are
+# already there are left alone, so it is safe to run again.
+#
+# The files are readable by everyone because the containers read them under other user ids;
+# the folder itself is closed to other users of this machine.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+umask 022
+mkdir -p secrets
+chmod 700 secrets
+cd secrets
+
+generated=0
+
+for name in db_root_password site_db_password crm_db_password crm_admin_password \
+    site_admin_password site_salt website_api_key website_api_secret demo_password; do
+    if [[ ! -s $name ]]; then
+        openssl rand -hex 24 > "$name"
+        generated=$((generated + 1))
+    fi
+done
+
+if [[ ! -s ca.key || ! -s ca.crt ]]; then
+    # The constraint makes the CA useless for any name outside fictio.test, so trusting it
+    # in a browser does not put other sites at risk.
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -days 1825 \
+        -keyout ca.key -out ca.crt -subj "/O=legal-ops-lab/CN=Fictio lab CA" \
+        -addext "basicConstraints=critical,CA:TRUE" \
+        -addext "keyUsage=critical,keyCertSign,cRLSign" \
+        -addext "nameConstraints=critical,permitted;DNS:fictio.test" 2> /dev/null
+    chmod 644 ca.key
+    generated=$((generated + 1))
+fi
+
+echo "secrets/: $generated created"

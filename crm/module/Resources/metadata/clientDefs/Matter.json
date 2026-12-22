@@ -1,0 +1,14 @@
+{
+    "controller": "controllers/record",
+    "boolFilterList": [
+        "onlyMy"
+    ],
+    "iconClass": "fas fa-balance-scale",
+    "color": "#5a6b7f",
+    "relationshipPanels": {
+        "parties": {
+            "select": false,
+            "unlinkDisabled": true
+        }
+    }
+}

@@ -1,0 +1,122 @@
+[
+    {
+        "label": "Request",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "email"
+                },
+                {
+                    "name": "phone"
+                }
+            ],
+            [
+                {
+                    "name": "company"
+                },
+                {
+                    "name": "practiceArea"
+                }
+            ],
+            [
+                {
+                    "name": "message",
+                    "fullWidth": true
+                }
+            ],
+            [
+                {
+                    "name": "preferredTime"
+                },
+                {
+                    "name": "language"
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Conflict check",
+        "rows": [
+            [
+                {
+                    "name": "opposingParty"
+                },
+                {
+                    "name": "conflictStatus"
+                }
+            ],
+            [
+                {
+                    "name": "conflictDetails",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Deadlines",
+        "rows": [
+            [
+                {
+                    "name": "responseDueAt"
+                },
+                {
+                    "name": "firstResponseAt"
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Source",
+        "rows": [
+            [
+                {
+                    "name": "channel"
+                },
+                {
+                    "name": "form"
+                }
+            ],
+            [
+                {
+                    "name": "page"
+                },
+                {
+                    "name": "referrer"
+                }
+            ],
+            [
+                {
+                    "name": "utmSource"
+                },
+                {
+                    "name": "utmMedium"
+                }
+            ],
+            [
+                {
+                    "name": "utmCampaign"
+                },
+                {
+                    "name": "submittedAt"
+                }
+            ],
+            [
+                {
+                    "name": "consentVersion"
+                },
+                {
+                    "name": "consentAt"
+                }
+            ]
+        ]
+    }
+]

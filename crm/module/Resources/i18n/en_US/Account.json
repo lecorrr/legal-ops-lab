@@ -1,0 +1,8 @@
+{
+    "fields": {
+        "registrationCode": "Registration Code"
+    },
+    "links": {
+        "matters": "Matters"
+    }
+}

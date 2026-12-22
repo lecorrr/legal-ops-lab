@@ -1,0 +1,304 @@
+{
+    "fields": {
+        "number": {
+            "type": "number",
+            "prefix": "R-",
+            "padLength": 5,
+            "readOnly": true
+        },
+        "name": {
+            "type": "varchar",
+            "maxLength": 150,
+            "required": true,
+            "isPersonalData": true
+        },
+        "status": {
+            "type": "enum",
+            "options": [
+                "New",
+                "In Progress",
+                "Answered",
+                "Declined",
+                "Spam"
+            ],
+            "default": "New",
+            "style": {
+                "New": "primary",
+                "In Progress": "warning",
+                "Answered": "success",
+                "Declined": "info",
+                "Spam": "info"
+            },
+            "displayAsLabel": true,
+            "labelType": "state",
+            "audited": true,
+            "notActualOptions": [
+                "Answered",
+                "Declined",
+                "Spam"
+            ],
+            "customizationOptionsReferenceDisabled": true
+        },
+        "channel": {
+            "type": "enum",
+            "options": [
+                "Website",
+                "Phone",
+                "Email",
+                "Messenger",
+                "In Person"
+            ],
+            "default": "Phone"
+        },
+        "form": {
+            "type": "enum",
+            "options": [
+                "",
+                "request",
+                "callback"
+            ],
+            "default": "",
+            "readOnlyAfterCreate": true
+        },
+        "language": {
+            "type": "enum",
+            "options": [
+                "uk",
+                "en"
+            ],
+            "default": "uk"
+        },
+        "company": {
+            "type": "varchar",
+            "maxLength": 200
+        },
+        "email": {
+            "type": "varchar",
+            "maxLength": 254,
+            "isPersonalData": true
+        },
+        "phone": {
+            "type": "varchar",
+            "maxLength": 40,
+            "isPersonalData": true
+        },
+        "practiceArea": {
+            "type": "link"
+        },
+        "practiceAreaCode": {
+            "type": "varchar",
+            "maxLength": 40,
+            "utility": true,
+            "customizationDisabled": true
+        },
+        "opposingParty": {
+            "type": "varchar",
+            "maxLength": 200,
+            "tooltip": true
+        },
+        "message": {
+            "type": "text",
+            "rowsMin": 6,
+            "isPersonalData": true
+        },
+        "preferredTime": {
+            "type": "varchar",
+            "maxLength": 100
+        },
+        "conflictStatus": {
+            "type": "enum",
+            "options": [
+                "Not Checked",
+                "Clear",
+                "Review",
+                "Conflict",
+                "Waived"
+            ],
+            "default": "Not Checked",
+            "style": {
+                "Clear": "success",
+                "Review": "danger",
+                "Conflict": "danger",
+                "Waived": "warning"
+            },
+            "displayAsLabel": true,
+            "audited": true,
+            "tooltip": true
+        },
+        "conflictDetails": {
+            "type": "text",
+            "readOnly": true
+        },
+        "responseDueAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "firstResponseAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "lead": {
+            "type": "link"
+        },
+        "contact": {
+            "type": "link"
+        },
+        "page": {
+            "type": "varchar",
+            "maxLength": 500,
+            "readOnlyAfterCreate": true
+        },
+        "referrer": {
+            "type": "varchar",
+            "maxLength": 500,
+            "readOnlyAfterCreate": true
+        },
+        "utmSource": {
+            "type": "varchar",
+            "maxLength": 100,
+            "readOnlyAfterCreate": true
+        },
+        "utmMedium": {
+            "type": "varchar",
+            "maxLength": 100,
+            "readOnlyAfterCreate": true
+        },
+        "utmCampaign": {
+            "type": "varchar",
+            "maxLength": 100,
+            "readOnlyAfterCreate": true
+        },
+        "consentVersion": {
+            "type": "varchar",
+            "maxLength": 40,
+            "readOnlyAfterCreate": true
+        },
+        "consentAt": {
+            "type": "datetime",
+            "readOnlyAfterCreate": true
+        },
+        "submittedAt": {
+            "type": "datetime",
+            "readOnlyAfterCreate": true
+        },
+        "externalId": {
+            "type": "varchar",
+            "maxLength": 36,
+            "utility": true,
+            "readOnlyAfterCreate": true,
+            "customizationDisabled": true,
+            "duplicateIgnore": true
+        },
+        "assignedUser": {
+            "type": "link",
+            "view": "views/fields/assigned-user"
+        },
+        "teams": {
+            "type": "linkMultiple",
+            "view": "views/fields/teams"
+        },
+        "createdAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "modifiedAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "createdBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        },
+        "modifiedBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        }
+    },
+    "links": {
+        "practiceArea": {
+            "type": "belongsTo",
+            "entity": "PracticeArea"
+        },
+        "lead": {
+            "type": "belongsTo",
+            "entity": "Lead",
+            "foreign": "inquiries",
+            "audited": true
+        },
+        "contact": {
+            "type": "belongsTo",
+            "entity": "Contact",
+            "foreign": "inquiries",
+            "audited": true
+        },
+        "assignedUser": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "teams": {
+            "type": "hasMany",
+            "entity": "Team",
+            "relationName": "entityTeam",
+            "layoutRelationshipsDisabled": true
+        },
+        "createdBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "modifiedBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        }
+    },
+    "collection": {
+        "orderBy": "createdAt",
+        "order": "desc",
+        "textFilterFields": [
+            "name",
+            "number",
+            "email",
+            "phone",
+            "company"
+        ]
+    },
+    "indexes": {
+        "externalId": {
+            "type": "unique",
+            "columns": [
+                "externalId"
+            ]
+        },
+        "status": {
+            "columns": [
+                "status",
+                "deleted"
+            ]
+        },
+        "responseDueAt": {
+            "columns": [
+                "status",
+                "responseDueAt"
+            ]
+        },
+        "assignedUser": {
+            "columns": [
+                "assignedUserId",
+                "deleted"
+            ]
+        },
+        "createdAt": {
+            "columns": [
+                "createdAt"
+            ]
+        },
+        "createdAtId": {
+            "unique": true,
+            "columns": [
+                "createdAt",
+                "id"
+            ]
+        }
+    }
+}

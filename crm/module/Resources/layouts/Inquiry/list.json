@@ -1,0 +1,30 @@
+[
+    {
+        "name": "number",
+        "width": 9,
+        "link": true
+    },
+    {
+        "name": "name"
+    },
+    {
+        "name": "status",
+        "width": 11
+    },
+    {
+        "name": "practiceArea",
+        "width": 19
+    },
+    {
+        "name": "conflictStatus",
+        "width": 13
+    },
+    {
+        "name": "responseDueAt",
+        "width": 13
+    },
+    {
+        "name": "assignedUser",
+        "width": 14
+    }
+]

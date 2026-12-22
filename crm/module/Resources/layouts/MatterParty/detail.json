@@ -1,0 +1,29 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "role"
+                }
+            ],
+            [
+                {
+                    "name": "kind"
+                },
+                {
+                    "name": "registrationCode"
+                }
+            ],
+            [
+                {
+                    "name": "matter"
+                },
+                false
+            ]
+        ]
+    }
+]

@@ -1,0 +1,28 @@
+{
+    "fields": {
+        "number": "Number",
+        "name": "Name",
+        "status": "Status",
+        "practiceArea": "Practice Area",
+        "account": "Client",
+        "contact": "Contact",
+        "openedOn": "Opened",
+        "closedOn": "Closed"
+    },
+    "links": {
+        "parties": "Parties",
+        "account": "Client",
+        "contact": "Contact",
+        "practiceArea": "Practice Area"
+    },
+    "options": {
+        "status": {
+            "Open": "Open",
+            "On Hold": "On Hold",
+            "Closed": "Closed"
+        }
+    },
+    "labels": {
+        "Create Matter": "Create Matter"
+    }
+}

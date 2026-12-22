@@ -1,0 +1,6 @@
+{
+    "onLoginHookClassNameList": [
+        "__APPEND__",
+        "Espo\\Modules\\Legal\\Classes\\Authentication\\WebsiteOnlySends"
+    ]
+}
