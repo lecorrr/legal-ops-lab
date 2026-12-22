@@ -6,6 +6,58 @@ x-service: &service
   logging:
     options: {max-size: 10m, max-file: "3"}
 
+# Three containers run the CRM's image and three the site's. One of each three builds it, and the
+# others must not look for it on Docker Hub.
+x-crm: &crm
+  <<: *service
+  image: legal-ops-lab/crm:${VERSION:-dev}
+  environment:
+    ESPOCRM_DATABASE_HOST: db
+    ESPOCRM_DATABASE_NAME: crm
+    ESPOCRM_DATABASE_USER: crm
+    ESPOCRM_DATABASE_PASSWORD_FILE: /run/secrets/crm_db_password
+    ESPOCRM_ADMIN_USERNAME: admin
+    ESPOCRM_ADMIN_PASSWORD_FILE: /run/secrets/crm_admin_password
+    ESPOCRM_SITE_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+    ESPOCRM_LANGUAGE: uk_UA
+    ESPOCRM_TIME_ZONE: Europe/Kyiv
+    ESPOCRM_DATE_FORMAT: DD.MM.YYYY
+    ESPOCRM_TIME_FORMAT: HH:mm
+    ESPOCRM_WEEK_START: "1"
+    ESPOCRM_CONFIG_APPLICATION_NAME: Fictio CRM
+    ESPOCRM_CONFIG_OUTBOUND_EMAIL_FROM_ADDRESS: crm@fictio.test
+    ESPOCRM_CONFIG_OUTBOUND_EMAIL_FROM_NAME: Fictio CRM
+    LEGAL_SMTP_HOST: mail
+    LEGAL_SMTP_PORT: "1025"
+    LEGAL_WEBSITE_API_KEY_FILE: /run/secrets/website_api_key
+    LEGAL_WEBSITE_API_SECRET_FILE: /run/secrets/website_api_secret
+    LEGAL_DEMO_PASSWORD_FILE: /run/secrets/demo_password
+  volumes:
+    - crm-data:/var/www/html/data
+    - crm-custom:/var/www/html/custom/Espo/Custom
+    - crm-client-custom:/var/www/html/client/custom
+  secrets: [crm_db_password, crm_admin_password, website_api_key, website_api_secret, demo_password]
+
+x-site: &site
+  <<: *service
+  image: legal-ops-lab/site:${VERSION:-dev}
+  environment:
+    SECRETS_DIR: /run/secrets
+    SITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
+    SITE_ENVIRONMENT: production
+    SITE_DB_HOST: db
+    SITE_SMTP_HOST: mail
+    SITE_SMTP_PORT: "1025"
+    SITE_MAIL_FROM: site@fictio.test
+    SITE_ALERT_EMAIL: it@fictio.test
+    CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+  volumes:
+    - site-uploads:/usr/src/wordpress/wp-content/uploads
+  read_only: true
+  tmpfs: [/tmp, /run/apache2, /run/lock/apache2]
+  cap_drop: [ALL]
+  secrets: [ca.crt, site_db_password, site_salt, site_admin_password, website_api_key, website_api_secret]
+
 services:
   edge:
     <<: *service
@@ -56,36 +108,9 @@ services:
     depends_on:
       db: {condition: service_healthy}
 
-  crm: &crm
-    <<: *service
+  crm:
+    <<: *crm
     build: crm
-    image: legal-ops-lab/crm:${VERSION:-dev}
-    environment:
-      ESPOCRM_DATABASE_HOST: db
-      ESPOCRM_DATABASE_NAME: crm
-      ESPOCRM_DATABASE_USER: crm
-      ESPOCRM_DATABASE_PASSWORD_FILE: /run/secrets/crm_db_password
-      ESPOCRM_ADMIN_USERNAME: admin
-      ESPOCRM_ADMIN_PASSWORD_FILE: /run/secrets/crm_admin_password
-      ESPOCRM_SITE_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
-      ESPOCRM_LANGUAGE: uk_UA
-      ESPOCRM_TIME_ZONE: Europe/Kyiv
-      ESPOCRM_DATE_FORMAT: DD.MM.YYYY
-      ESPOCRM_TIME_FORMAT: HH:mm
-      ESPOCRM_WEEK_START: "1"
-      ESPOCRM_CONFIG_APPLICATION_NAME: Fictio CRM
-      ESPOCRM_CONFIG_OUTBOUND_EMAIL_FROM_ADDRESS: crm@fictio.test
-      ESPOCRM_CONFIG_OUTBOUND_EMAIL_FROM_NAME: Fictio CRM
-      LEGAL_SMTP_HOST: mail
-      LEGAL_SMTP_PORT: "1025"
-      LEGAL_WEBSITE_API_KEY_FILE: /run/secrets/website_api_key
-      LEGAL_WEBSITE_API_SECRET_FILE: /run/secrets/website_api_secret
-      LEGAL_DEMO_PASSWORD_FILE: /run/secrets/demo_password
-    volumes:
-      - crm-data:/var/www/html/data
-      - crm-custom:/var/www/html/custom/Espo/Custom
-      - crm-client-custom:/var/www/html/client/custom
-    secrets: [crm_db_password, crm_admin_password, website_api_key, website_api_secret, demo_password]
     depends_on:
       databases: {condition: service_completed_successfully}
     healthcheck:
@@ -97,41 +122,32 @@ services:
 
   crm-daemon:
     <<: *crm
+    pull_policy: never
     entrypoint: docker-daemon.sh
     command: []
     depends_on:
       crm-setup: {condition: service_completed_successfully}
-    healthcheck: {disable: true}
+    healthcheck:
+      # EspoCRM writes this file at every round of its jobs, about every ten seconds. crm-setup
+      # clears the cache at every start and the file with it, so a few misses mean nothing.
+      test: [CMD-SHELL, "find data/cache/application/cronLastRunTime.php -mmin -2 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   crm-setup:
     <<: *crm
+    pull_policy: never
     restart: "no"
     user: www-data
     command: [bash, -c, "bin/command rebuild && bin/command legal:setup"]
     depends_on:
       crm: {condition: service_healthy}
-    healthcheck: {disable: true}
 
-  site: &site
-    <<: *service
+  site:
+    <<: *site
     build: site
-    image: legal-ops-lab/site:${VERSION:-dev}
-    environment:
-      SECRETS_DIR: /run/secrets
-      SITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
-      SITE_ENVIRONMENT: production
-      SITE_DB_HOST: db
-      SITE_SMTP_HOST: mail
-      SITE_SMTP_PORT: "1025"
-      SITE_MAIL_FROM: site@fictio.test
-      SITE_ALERT_EMAIL: it@fictio.test
-      CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
-    volumes:
-      - site-uploads:/usr/src/wordpress/wp-content/uploads
-    read_only: true
-    tmpfs: [/tmp, /run/apache2, /run/lock/apache2]
-    cap_drop: [ALL]
-    secrets: [ca.crt, site_db_password, site_salt, site_admin_password, website_api_key, website_api_secret]
     depends_on:
       site-setup: {condition: service_completed_successfully}
     healthcheck:
@@ -143,16 +159,25 @@ services:
 
   site-setup:
     <<: *site
+    pull_policy: never
     restart: "no"
     command: site-setup
     depends_on:
       databases: {condition: service_completed_successfully}
-    healthcheck: {disable: true}
 
   site-cron:
     <<: *site
+    pull_policy: never
     command: site-cron
-    healthcheck: {disable: true}
+    depends_on:
+      site-setup: {condition: service_completed_successfully}
+    healthcheck:
+      # The script touches this file after every round, once a minute.
+      test: [CMD-SHELL, "find /tmp/last-round -mmin -10 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   mail:
     <<: *service

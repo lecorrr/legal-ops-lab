@@ -3,11 +3,12 @@
 /**
  * Plugin Name: Legal Intake
  * Description: Request forms that hand every request to the CRM and keep it until the CRM has it.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Author: lecor
  * License: MIT
+ * Update URI: false
  * Text Domain: legal-intake
  * Domain Path: /languages
  */

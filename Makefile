@@ -8,6 +8,10 @@ SHELL := /bin/bash
 # packages and pytest plugins ahead of the virtual environment's.
 unexport PYTHONPATH
 
+# Without build records an image keeps its id until something in it changes, so a second
+# "make up" does not restart the site and the CRM for nothing.
+export BUILDX_NO_DEFAULT_ATTESTATIONS := 1
+
 PHP_TOOLS := legal-ops-lab/php-tools
 IN_PHP_TOOLS := docker run --rm --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/lab
 E2E := cd tests/e2e && uv run --locked

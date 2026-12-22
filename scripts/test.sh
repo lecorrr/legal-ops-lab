@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-export COMPOSE_PROJECT_NAME=legal-ops-lab-test
+export COMPOSE_PROJECT_NAME=legal-ops-lab-test VERSION=test
 export HTTPS_PORT="${TEST_HTTPS_PORT:-7444}" HTTP_PORT="${TEST_HTTP_PORT:-7081}"
 
 finish() {

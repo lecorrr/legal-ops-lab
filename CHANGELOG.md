@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 (2026-12-22)
+
+- `make up` and `make test` work with Compose 2.24 and newer. On all but the latest releases they
+  stopped with "has no healthcheck configured".
+- `site-cron` and `crm-daemon`, which work in the background, show as unhealthy when they hang.
+- Each image is built once instead of three times, and a second `make up` restarts nothing.
+- `make test` builds images of its own and leaves those of the running lab alone.
+- WordPress no longer asks its public directory for updates of the site's own plugin and theme,
+  where somebody else could register the same names.
+
 ## 0.1.0 (2026-12-22)
 
 The website, the CRM and the way of a request between them.

@@ -4,7 +4,12 @@ set -uo pipefail
 trap 'exit 0' TERM INT
 
 while true; do
-    wp cron event run --due-now --quiet || echo "The scheduled tasks failed, next try in a minute" >&2
+    if wp cron event run --due-now --quiet; then
+        touch /tmp/last-round
+    else
+        echo "The scheduled tasks failed, next try in a minute" >&2
+    fi
+
     sleep 60 &
     wait $!
 done

@@ -3,7 +3,7 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.1.0 has the first two parts: the firm's website, its CRM, and the way a request
+Version 0.1.1 has the first two parts: the firm's website, its CRM, and the way a request
 takes from one to the other. The [roadmap](#roadmap) lists the parts still to come.
 
 ![The home page of the site](docs/images/site.png)
@@ -34,7 +34,7 @@ inquiries, leads and matters.
 
 ## Quick start
 
-Needs Docker with the Compose plugin, `make` and `openssl`.
+Needs Docker with the Compose plugin (2.24 or newer), `make` and `openssl`.
 
 ```bash
 make up
