@@ -36,6 +36,12 @@
             ],
             [
                 {
+                    "name": "newsConsent"
+                },
+                false
+            ],
+            [
+                {
                     "name": "description",
                     "fullWidth": true
                 }

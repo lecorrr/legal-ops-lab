@@ -28,9 +28,9 @@ final readonly class Delivery
         private Settings $settings,
     ) {}
 
-    public function deliverNow(string $id): void
+    public function deliverNow(string $id): ?Outcome
     {
-        $this->deliver($id, self::FIRST_TIMEOUT_SECONDS);
+        return $this->deliver($id, self::FIRST_TIMEOUT_SECONDS);
     }
 
     /**
@@ -73,7 +73,11 @@ final readonly class Delivery
         }
 
         try {
-            [$outcome, $detail] = $this->crm->send($this->vault->unlock($submission->payload), $timeoutSeconds);
+            [$outcome, $detail] = $this->crm->send(
+                $submission->form,
+                $this->vault->unlock($submission->payload),
+                $timeoutSeconds,
+            );
         } catch (RuntimeException $e) {
             [$outcome, $detail] = [Outcome::Refused, $e->getMessage()];
         }
@@ -82,6 +86,7 @@ final readonly class Delivery
             Outcome::Delivered => $this->table->markDelivered($id, $detail),
             Outcome::Retry => $this->table->postpone($id, $detail, $submission->attempts),
             Outcome::Refused => $this->table->markRefused($id, $detail),
+            Outcome::Gone => $this->table->delete($id),
         };
 
         return $outcome;

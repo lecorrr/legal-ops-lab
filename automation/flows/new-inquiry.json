@@ -1,0 +1,228 @@
+{
+  "id": "new-inquiry",
+  "name": "New inquiry",
+  "description": "The CRM reports a new inquiry, and the office reads about it in Telegram. No name and no story: the CRM leaves them out for this user.",
+  "nodes": [
+    {
+      "id": "f4e10e63-f69f-5a4d-9646-f60515e5cf7d",
+      "name": "The CRM reports",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-inquiry",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "new-inquiry"
+    },
+    {
+      "id": "4d99a5e0-0d34-55fa-a7f5-0969e63a19e7",
+      "name": "Sign it as the CRM does",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "type": "SHA256",
+        "dataPropertyName": "expected",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "crm-signature",
+          "name": "Signature of the CRM"
+        }
+      }
+    },
+    {
+      "id": "3c7954a2-7dc0-59aa-82ae-778de2759f16",
+      "name": "Is it from the CRM?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "80f49a50-bb10-52e2-a6cd-43f2918909e5",
+              "leftValue": "={{ ($json.headers.signature ?? '').base64Decode().split(':').pop() }}",
+              "rightValue": "={{ $json.expected }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "65aa54b3-6e6b-5a27-8103-7e43c9d5ae68",
+      "name": "One by one",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        680,
+        -100
+      ],
+      "parameters": {
+        "fieldToSplitOut": "body",
+        "options": {}
+      }
+    },
+    {
+      "id": "ce671e9e-e257-511a-b89a-6740681a8a21",
+      "name": "Tell the office",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        -100
+      ],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_OFFICE_CHAT }}",
+        "text": "=<b>Нове звернення {{ $json.number }}</b>\n{{ ($json.practiceAreaName ?? 'Практику не вказано').replaceAll('&', '&amp;').replaceAll('<', '&lt;') }}\nВідповідає {{ ($json.assignedUserName ?? 'поки ніхто').replaceAll('&', '&amp;').replaceAll('<', '&lt;') }}, до {{ DateTime.fromSQL($json.responseDueAt, { zone: 'utc' }).setZone('Europe/Kyiv').toFormat('dd.MM, HH:mm') }}\n{{ $env.CRM_URL }}/#Inquiry/view/{{ $json.id }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "af1a62fb-4d9c-50ca-8537-be1996239c51",
+      "name": "Taken",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 204
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "8632b5a8-9d51-5461-883b-f849b49546c7",
+      "name": "Refused",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        120
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "The CRM reports": {
+      "main": [
+        [
+          {
+            "node": "Sign it as the CRM does",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign it as the CRM does": {
+      "main": [
+        [
+          {
+            "node": "Is it from the CRM?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it from the CRM?": {
+      "main": [
+        [
+          {
+            "node": "One by one",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One by one": {
+      "main": [
+        [
+          {
+            "node": "Tell the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the office": {
+      "main": [
+        [
+          {
+            "node": "Taken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "failures",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}

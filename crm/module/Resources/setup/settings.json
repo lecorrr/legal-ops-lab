@@ -1,5 +1,15 @@
 {
-    "tabList": ["Inquiry", "Lead", "Matter", "Account", "Contact", "Task", "Meeting", "PracticeArea"],
+    "tabList": [
+        "Inquiry", "Lead", "Matter", "Account", "Contact", "Task", "Meeting", "PracticeArea",
+        {
+            "id": "legal-news",
+            "type": "group",
+            "text": "Новини",
+            "iconClass": "fas fa-newspaper",
+            "color": null,
+            "itemList": ["Campaign", "TargetList", "TelegramReader", "EmailTemplate"]
+        }
+    ],
     "quickCreateList": ["Inquiry", "Lead", "Matter", "Contact", "Task"],
     "globalSearchEntityList": ["Inquiry", "Lead", "Matter", "Account", "Contact"],
     "auth2FA": true,
@@ -14,6 +24,9 @@
     "defaultCurrency": "UAH",
     "phoneNumberPreferredCountryList": ["ua", "pl", "ee", "pt"],
     "adminNotificationsNewVersion": false,
+    "massEmailMaxPerBatchCount": 20,
+    "massEmailMaxPerHourCount": 200,
+    "massEmailOpenTracking": false,
     "dashboardLayout": [
         {
             "name": "Звернення",

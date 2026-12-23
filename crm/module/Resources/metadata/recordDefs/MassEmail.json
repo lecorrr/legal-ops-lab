@@ -1,0 +1,6 @@
+{
+    "beforeDeleteHookClassNameList": [
+        "__APPEND__",
+        "Espo\\Modules\\Legal\\Classes\\RecordHooks\\MassEmail\\KeepLinks"
+    ]
+}

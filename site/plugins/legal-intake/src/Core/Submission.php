@@ -33,11 +33,23 @@ final readonly class Submission
     }
 
     /**
-     * The record as the CRM's API takes it. Empty fields are left out.
+     * What the CRM's API takes for this form.
      *
      * @return array<string, string>
      */
-    public function toInquiry(string $id): array
+    public function toCrm(string $id): array
+    {
+        return $this->form === Form::News
+            ? ['emailAddress' => $this->email(), 'newsConsent' => $this->consentVersion]
+            : $this->toInquiry($id);
+    }
+
+    /**
+     * Empty fields are left out.
+     *
+     * @return array<string, string>
+     */
+    private function toInquiry(string $id): array
     {
         $time = $this->submittedAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 

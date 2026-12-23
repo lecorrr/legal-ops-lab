@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace LegalIntake\WordPress;
 
-use LegalIntake\Core\Form;
 use LegalIntake\Core\Vault;
 use RuntimeException;
 
@@ -125,12 +124,10 @@ final readonly class AdminScreen
             SubmissionStatus::Spam => __('Looks like spam', 'legal-intake'),
         };
 
-        $form = Form::tryFrom($submission->form);
-
         printf(
             '<tr><td>%s</td><td>%s (%s)</td><td><strong>%s</strong></td><td>%d</td><td>%s</td><td>%s</td></tr>',
             esc_html(get_date_from_gmt($submission->createdAt, 'd.m.Y H:i')),
-            esc_html($form === null ? $submission->form : Labels::form($form)),
+            esc_html(Labels::entry($submission->form)),
             esc_html($submission->language),
             esc_html($status),
             (int) $submission->attempts,
@@ -151,7 +148,9 @@ final readonly class AdminScreen
             return $e->getMessage();
         }
 
-        return wp_trim_words(implode(': ', array_filter([$inquiry['name'] ?? '', $inquiry['message'] ?? ''])), 30);
+        $about = [$inquiry['name'] ?? '', $inquiry['message'] ?? '', $inquiry['emailAddress'] ?? ''];
+
+        return wp_trim_words(implode(': ', array_filter($about)), 30);
     }
 
     private function button(string $id): string

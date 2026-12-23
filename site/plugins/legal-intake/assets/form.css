@@ -115,6 +115,18 @@
 	padding: 0.25rem 0 0.25rem 1rem;
 }
 
+/* A way back that does not push. */
+.intake__done + form button {
+	background: none;
+	border: 1px solid var(--intake-line);
+	color: inherit;
+	margin-top: 1.5rem;
+}
+
+.intake__other {
+	margin: 1.25rem 0 0;
+}
+
 @media (min-width: 40rem) {
 	.intake__field--name,
 	.intake__field--email,

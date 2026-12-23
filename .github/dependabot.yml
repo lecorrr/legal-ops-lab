@@ -6,7 +6,7 @@ version: 2
 
 updates:
   - package-ecosystem: docker
-    directories: ["/site", "/crm", "/dns", "/mail", "/tools/php"]
+    directories: ["/site", "/crm", "/dns", "/mail", "/telegram", "/automation", "/tools/php"]
     schedule:
       interval: daily
     groups:
@@ -15,6 +15,9 @@ updates:
     ignore:
       - dependency-name: ubuntu
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Version 2 gets security fixes until December 2027.
+      - dependency-name: n8nio/n8n
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /

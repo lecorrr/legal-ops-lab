@@ -3,12 +3,14 @@
         "Inquiry": "Звернення",
         "Matter": "Справа",
         "MatterParty": "Сторона справи",
-        "PracticeArea": "Практика"
+        "PracticeArea": "Практика",
+        "TelegramReader": "Читач у Telegram"
     },
     "scopeNamesPlural": {
         "Inquiry": "Звернення",
         "Matter": "Справи",
         "MatterParty": "Сторони справ",
-        "PracticeArea": "Практики"
+        "PracticeArea": "Практики",
+        "TelegramReader": "Читачі в Telegram"
     }
 }

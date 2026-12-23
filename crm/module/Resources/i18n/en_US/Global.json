@@ -3,12 +3,14 @@
         "Inquiry": "Inquiry",
         "Matter": "Matter",
         "MatterParty": "Matter Party",
-        "PracticeArea": "Practice Area"
+        "PracticeArea": "Practice Area",
+        "TelegramReader": "Telegram Reader"
     },
     "scopeNamesPlural": {
         "Inquiry": "Inquiries",
         "Matter": "Matters",
         "MatterParty": "Matter Parties",
-        "PracticeArea": "Practice Areas"
+        "PracticeArea": "Practice Areas",
+        "TelegramReader": "Telegram Readers"
     }
 }

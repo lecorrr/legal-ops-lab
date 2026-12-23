@@ -3,6 +3,8 @@ name: legal-ops-lab
 x-service: &service
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
+  # About twice what any of them has used. Whatever goes wrong inside, the computer keeps the rest.
+  mem_limit: 512m
   logging:
     options: {max-size: 10m, max-file: "3"}
 
@@ -42,10 +44,17 @@ x-crm: &crm
     LEGAL_SMTP_HOST: smtp.fictio.test
     LEGAL_SMTP_PORT: "465"
     LEGAL_SMTP_PASSWORD_FILE: /run/secrets/crm_mail_password
+    LEGAL_NEWS_FROM: news@fictio.test
+    LEGAL_NEWS_PASSWORD_FILE: /run/secrets/news_mail_password
+    LEGAL_NEWS_KEY_FILE: /run/secrets/news_key
+    LEGAL_WEBSITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
     # PHP checks the mail server's certificate against this.
     SSL_CERT_FILE: /run/secrets/ca.crt
     LEGAL_WEBSITE_API_KEY_FILE: /run/secrets/website_api_key
     LEGAL_WEBSITE_API_SECRET_FILE: /run/secrets/website_api_secret
+    LEGAL_AUTOMATION_API_KEY_FILE: /run/secrets/automation_api_key
+    LEGAL_HOOK_URL: http://automation:5678/webhook/new-inquiry
+    LEGAL_HOOK_KEY_FILE: /run/secrets/automation_hook_key
   extra_hosts: &hosts
     # The same names and ports as in a browser. Everything else these two look up on the internet.
     - crm.fictio.test:${NETWORK:-10.213.7}.3
@@ -59,8 +68,12 @@ x-crm: &crm
     - crm_db_password
     - crm_admin_password
     - crm_mail_password
+    - news_mail_password
+    - news_key
     - website_api_key
     - website_api_secret
+    - automation_api_key
+    - automation_hook_key
 
 x-site: &site
   <<: *service
@@ -75,6 +88,7 @@ x-site: &site
     SITE_MAIL_FROM: site@fictio.test
     SITE_ALERT_EMAIL: it@fictio.test
     CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+    TELEGRAM_BOT_URL: ${TELEGRAM_BOT_URL:-https://outside.fictio.test:${HTTPS_PORT:-7443}/telegram/}
   extra_hosts: *hosts
   volumes:
     - site-uploads:/usr/src/wordpress/wp-content/uploads
@@ -87,6 +101,7 @@ x-site: &site
     - site_salt
     - site_admin_password
     - site_mail_password
+    - news_key
     - website_api_key
     - website_api_secret
 
@@ -103,6 +118,21 @@ x-mail: &mail
   init: true
   read_only: true
   cap_drop: [ALL]
+
+# A bot of your own: its token in secrets/telegram_token, and in .env the three TELEGRAM_ variables
+# from docs/real-domain.md.
+x-telegram: &telegram
+  <<: *service
+  image: legal-ops-lab/telegram:${VERSION:-dev}
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+
+x-telegram-api: &telegram-api
+  TELEGRAM_API: ${TELEGRAM_API:-http://telegram:8081}
+  # The group of the office in which the bot tells about requests.
+  TELEGRAM_OFFICE_CHAT: ${TELEGRAM_OFFICE_CHAT:--1000000000001}
 
 services:
   dns:
@@ -315,7 +345,12 @@ services:
       - mail-sockets:/run/mail
     tmpfs: [/run, /tmp, /var/lib/dovecot]
     cap_add: [CHOWN, DAC_OVERRIDE, KILL, NET_BIND_SERVICE, SETGID, SETUID, SYS_CHROOT]
-    secrets: [ca.crt, site_mail_password, crm_mail_password]
+    secrets:
+      - ca.crt
+      - site_mail_password
+      - crm_mail_password
+      - news_mail_password
+      - automation_mail_password
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.5"}}
     depends_on:
       ca: {condition: service_healthy}
@@ -369,6 +404,81 @@ services:
       MP_MAX_MESSAGES: "1000"
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.6"}}
 
+  # Everybody who has Telegram, played by one person in a browser.
+  telegram:
+    <<: *telegram
+    build: telegram
+    command: /srv/standin.py
+    environment: *telegram-api
+    volumes:
+      - telegram-data:/var/lib/telegram
+    secrets: [telegram_token]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python3, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8081/')"]
+
+  # Asks Telegram what people have written, so that the automation needs no address on the internet.
+  telegram-updates:
+    <<: *telegram
+    pull_policy: never
+    command: /srv/updates.py
+    environment:
+      <<: *telegram-api
+      AUTOMATION_URL: http://automation:5678/webhook/telegram
+    secrets: [telegram_token, telegram_updates_key]
+    depends_on:
+      telegram: {condition: service_healthy}
+      automation: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      # Every answer from Telegram touches this file, and it answers within a minute.
+      test: [CMD-SHELL, "find /tmp/last-round -mmin -3 | grep -q ."]
+
+  automation:
+    <<: *service
+    build: automation
+    image: legal-ops-lab/automation:${VERSION:-dev}
+    mem_limit: 1536m
+    environment:
+      <<: *telegram-api
+      CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+      WEBSITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
+      SMTP_HOST: smtp.fictio.test
+      MAIL_FROM: automation@fictio.test
+      ALERT_EMAIL: it@fictio.test
+      # How often the flows that work by the clock begin.
+      ROUND_SECONDS: ${ROUND_SECONDS:-60}
+      N8N_INSTANCE_OWNER_EMAIL: it@fictio.test
+      N8N_EDITOR_BASE_URL: http://localhost:${AUTOMATION_PORT:-7678}
+    ports:
+      # Not through "edge": the flows can be changed here, so only this computer gets there.
+      - 127.0.0.1:${AUTOMATION_PORT:-7678}:5678
+    extra_hosts: *hosts
+    volumes:
+      - automation-data:/home/node/.n8n
+    depends_on:
+      crm: {condition: service_healthy}
+      edge: {condition: service_healthy}
+    read_only: true
+    tmpfs: [/tmp, "/home/node/.cache:mode=1777"]
+    cap_drop: [ALL]
+    secrets:
+      - ca.crt
+      - automation_password
+      - automation_key
+      - automation_api_key
+      - automation_hook_key
+      - automation_mail_password
+      - telegram_token
+      - telegram_updates_key
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5678/healthz/readiness').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+
 networks:
   default:
     ipam:
@@ -394,6 +504,8 @@ volumes:
     driver_opts: {type: tmpfs, device: tmpfs, o: mode=1777}
   filter-cache:
   webmail-data:
+  automation-data:
+  telegram-data:
 
 secrets:
   ca.crt: {file: secrets/ca.crt}
@@ -411,3 +523,12 @@ secrets:
   site_mail_password: {file: secrets/site_mail_password}
   crm_mail_password: {file: secrets/crm_mail_password}
   webmail_key: {file: secrets/webmail_key}
+  news_mail_password: {file: secrets/news_mail_password}
+  news_key: {file: secrets/news_key}
+  automation_password: {file: secrets/automation_password}
+  automation_key: {file: secrets/automation_key}
+  automation_api_key: {file: secrets/automation_api_key}
+  automation_hook_key: {file: secrets/automation_hook_key}
+  automation_mail_password: {file: secrets/automation_mail_password}
+  telegram_token: {file: secrets/telegram_token}
+  telegram_updates_key: {file: secrets/telegram_updates_key}

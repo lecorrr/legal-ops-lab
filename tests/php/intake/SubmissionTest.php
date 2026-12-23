@@ -33,7 +33,17 @@ final class SubmissionTest extends TestCase
             'consentVersion' => 'uk-12345678',
             'consentAt' => '2026-12-22 08:30:00',
             'submittedAt' => '2026-12-22 08:30:00',
-        ], $submission->toInquiry('some-id'));
+        ], $submission->toCrm('some-id'));
+    }
+
+    public function testAReaderOfTheNewsIsAnAddressAndTheTextTheyAgreedTo(): void
+    {
+        $submission = $this->submission(['email' => 'olena@example.com', 'consent' => 'yes'], form: Form::News);
+
+        self::assertSame(
+            ['emailAddress' => 'olena@example.com', 'newsConsent' => 'uk-12345678'],
+            $submission->toCrm('some-id'),
+        );
     }
 
     public function testTheFingerprintDependsOnTheTextAndNotOnTheTime(): void
@@ -68,10 +78,14 @@ final class SubmissionTest extends TestCase
         ];
     }
 
-    private function submission(array $values, ?Origin $origin = null, string $time = '2026-12-22 10:30:00'): Submission
-    {
+    private function submission(
+        array $values,
+        ?Origin $origin = null,
+        string $time = '2026-12-22 10:30:00',
+        Form $form = Form::Request,
+    ): Submission {
         return new Submission(
-            form: Form::Request,
+            form: $form,
             language: 'uk',
             values: $values,
             origin: $origin ?? new Origin(''),

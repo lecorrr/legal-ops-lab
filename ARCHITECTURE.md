@@ -4,11 +4,13 @@
 
 | Service | Owns | Talks to |
 |---|---|---|
-| `edge` (Caddy) | HTTPS for all names, the only published ports (loopback) | `site`, `crm`, `webmail`, `outside`, `ca` |
+| `edge` (Caddy) | HTTPS for all names, and the only published ports besides the editor of n8n (all of them on loopback) | `site`, `crm`, `webmail`, `outside`, `telegram`, `ca` |
 | `site` (WordPress on Apache) | pages, forms, requests that wait for the CRM | `db`, `smtp`, the CRM through `edge` |
 | `site-cron` (same image) | everything WordPress does on a timer, every minute | the same as `site` |
-| `crm` (EspoCRM on Apache) | inquiries, clients, matters, who may see what | `db`, `smtp` |
-| `crm-daemon` (same image) | EspoCRM's jobs, its mail among them | `db`, `smtp` |
+| `crm` (EspoCRM on Apache) | inquiries, clients, matters, readers of the news, who may see what | `db`, `smtp` |
+| `crm-daemon` (same image) | EspoCRM's jobs: mail, the news by mail, reports of new inquiries | `db`, `smtp`, `automation` |
+| `automation` (n8n) | the flows between the systems, and the keys they use | the CRM through `edge`, `telegram`, `smtp` |
+| `telegram-updates` | asks Telegram what people have written, and hands on the commands | `telegram`, `automation` |
 | `db` (MariaDB) | two databases, `site` and `crm`, each with its own account | |
 | `dns` (NSD) | the firm's zone, and that of an invented client | |
 | `ca` (Caddy) | the authority that signs certificates, and its key | the server that asks, on port 80 |
@@ -17,21 +19,24 @@
 | `filter` (Rspamd) | the checks, and the key that signs the firm's mail | `dns` |
 | `webmail` (Roundcube) | the mail in the browser | `mailboxes`, `smtp` |
 | `outside` (Mailpit) | the mailboxes of everybody who is not the firm; nothing leaves the lab | |
+| `telegram` | stands in for Telegram: its Bot API, and the phones of the readers | |
 
 `databases`, `crm-setup` and `site-setup` run once at every start and bring the databases, the
 CRM and the site to the state this repository describes. A second run changes nothing. The
 CRM's settings and roles follow the repository, so a change made in its admin area lasts until
-the next start. Practices, working hours and pages belong to the people who edit them: they are
-created once and never overwritten. Passwords and keys are read at the start, so `make up` starts
+the next start. Practices and working hours belong to the people who edit them: they are created
+once and never overwritten. Pages follow the repository until somebody edits them, and from then on
+they belong to their editor. Passwords and keys are read at the start, so `make up` starts
 everything again when a file in `secrets/` has changed.
 
 People and their accounts are not part of the start. `staff/people.toml` names them, and a small
 program on the administrator's computer brings the mail, the CRM and the website to that list when a
 person says so. Only a new, empty lab gets everybody at once.
 
-The code of the site and the CRM is in the images. The containers cannot change it, and a new
-version is a new image. State lives in the databases and in volumes: uploads, EspoCRM's own files,
-the mailboxes with their passwords, the list of mailboxes and the mail that waits.
+The code of the site and the CRM is in the images, and so are the flows. The containers cannot change
+it, and a new version is a new image. State lives in the databases and in volumes: uploads, EspoCRM's
+own files, the mailboxes with their passwords, the list of mailboxes, the mail that waits, and n8n's own
+database.
 
 ## The way of a request
 
@@ -77,6 +82,27 @@ the domain in the From line did send it, and no attachment is a program in disgu
 gets the reason for a refusal. What is only suspicious goes to the folder "Junk". A message from
 inside passes two others: the sender signed in, and the address is one that this account reads.
 
+## The way of the news
+
+```mermaid
+flowchart LR
+    form["form on the site"] --> queue["queue of the site"] --> crm["CRM: cards, consent,<br/>issues"]
+    crm -- "asks to confirm,<br/>sends issues" --> smtp --> reader(("reader"))
+    reader -- "button on a page" --> queue
+    reader -- "button of the mail program" --> edge --> crm
+    chat(("reader in<br/>Telegram")) <--> telegram["Telegram"]
+    telegram --> updates["telegram-updates:<br/>commands only"] --> n8n
+    n8n -- "agrees, leaves,<br/>next 25 readers" --> crm
+    n8n -- "issue" --> telegram
+```
+
+The CRM knows who reads the news, what they agreed to and when, and which issue they had last. The two
+ways out of it are separate: EspoCRM sends the letters itself, and n8n fetches the readers of
+Telegram, 25 a minute. An issue is one campaign with a letter, a text for Telegram and two times.
+
+A new inquiry takes the way back. The CRM reports it to n8n within two minutes, signed, and n8n tells
+the office. Another flow asks the CRM every minute which inquiries nobody has answered in time.
+
 ## The way of an account
 
 ```mermaid
@@ -111,10 +137,17 @@ on the disk, closed. Whoever has its address from then on may read it, and nobod
 | `crm/module/Tools/Intake` | what happens to a new inquiry | `Domain`, EspoCRM |
 | `crm/module/Tools/Setup` | settings, roles, practices, demo data | EspoCRM |
 | `crm/module/Tools/Staff` | accounts, and who gets the work of somebody who leaves | EspoCRM |
+| `crm/module/Tools/News` | readers in Telegram, and whose turn it is | EspoCRM |
+| `crm/module/Tools/Automation` | who is told about a new inquiry | EspoCRM |
+| `crm/module/Classes/Authentication` | what the key of each program may call | EspoCRM |
 | `crm/module/Hooks`, `Classes` | connect the tools to EspoCRM's events | the tools |
 | `crm/client` | corrects the page where a colleague chooses a password | EspoCRM's pages |
 | `staff/people.py`, `staff/plan.py` | the list, what is wrong with it, and what differs | plain Python |
 | `staff/systems.py` | how to ask and change the mail, the CRM and the website | `docker compose exec` |
+| `automation/flows` | what happens between the systems, step by step | the CRM's API, Telegram, mail |
+| `automation/apply.mjs` | puts the flows and their keys into n8n when they have changed | n8n's commands |
+| `telegram/updates.py` | asks Telegram for messages, leaves out what people write | plain Python |
+| `telegram/standin.py` | Telegram for the lab | plain Python |
 | `mail/bin/accounts` | who may sign in, who writes from which address, who reads an old mailbox | Dovecot |
 | `mail/bin/with-certificate` | gets a certificate, renews it, runs the server that shows it | certbot |
 | `mail/rspamd` | what is refused, marked and signed | Rspamd |
@@ -127,8 +160,8 @@ tests check them against each other.
 ## Decisions
 
 **One WordPress plugin from outside, and no more.** Plugins are the usual way into a WordPress site
-and the usual reason why an update breaks it. This site needs one form, two languages and a few
-tags, about 2,900 lines of code. A site that needs a shop or a booking calendar should decide
+and the usual reason why an update breaks it. This site needs three short forms, two languages and a
+few tags, about 3,500 lines of code. A site that needs a shop or a booking calendar should decide
 differently. The exception is the second step at sign-in. Code that decides who gets in is better
 written by the people who write WordPress and read by thousands, so it is their plugin
 [Two Factor](https://github.com/WordPress/two-factor), pinned by its checksum. Nobody can switch it
@@ -194,6 +227,41 @@ what is wrong.
 which nobody sees. A rule in Rspamd compares the From line, so the password of one mailbox, or of
 the website, is no use for writing as a partner.
 
+**Rules live in the CRM, flows carry.** A flow can be read by somebody who does not program, and that
+is what it is for. It is a bad place for a rule: no test runs it on its own, and nobody looks for it
+there. So n8n does not decide who may get an issue or what a late answer is. It asks the CRM, says what
+it was told, and says when it could not.
+
+**Flows are code.** They are files in this repository, reviewed and tested like the rest. n8n gets them
+at the start when they have changed. A change made in the editor works at once and lasts until the
+repository brings a new version, so it is good for trying and not for keeping.
+
+**n8n on the firm's own server, and not Make or Zapier.** What touches clients stays in the house. n8n
+needs a server, updates and 600 MB of memory for that, and Make and Zapier need none of the three. Its
+licence allows a firm to use it for its own work, and nobody may sell it as a service. It is version 2,
+although 3 is out, because 3 is three weeks old and 2 gets security fixes until December 2027.
+
+**A report names no client.** Everything that n8n passes on goes through Telegram, and tomorrow perhaps
+through Make. What such a message may say is decided where it cannot be forgotten, by the rights of the
+key, and not by whoever draws a flow.
+
+**A request is told at least once, an issue is sent at most once.** Hearing of a request twice costs
+nothing, so the CRM repeats a report for six hours until n8n has taken it. Getting the same news twice
+is a reason to leave. So the CRM notes the readers before the messages go, and nothing sends them again.
+
+**A link in a letter asks, and a button does.** Filters open every link before the reader does. A link
+that confirms or unsubscribes by itself would do it for them, and EspoCRM's own links do. Here they
+lead to a page of the website with one button. The button of the mail program is another matter: it
+sends a `POST`, which no filter does ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058)).
+
+**The bot asks Telegram, and Telegram does not call.** A webhook would need an address on the internet
+that leads to the flows. The other way round it works behind any router, and what people write can be
+left out before anything stores it.
+
+**A stand-in for Telegram.** Tests need somebody who presses a button, blocks the bot and comes back, at
+once and a hundred times. The stand-in answers and refuses as the documentation of the Bot API says.
+With the token of a real bot the same flows talk to Telegram.
+
 ## What could go wrong
 
 | Threat | What stands against it | Test |
@@ -210,6 +278,15 @@ the website, is no use for writing as a partner.
 | Somebody has an account that nobody knows about | `make access` and `make staff` compare the list with what is there, API keys included. | `test_a_stranger_is_found_*` |
 | Requests get lost while the CRM is down | The queue, and a mail to the administrator after 15 minutes. | `test_requests_wait_for_a_crm_that_is_down` |
 | A copy of the site's database leaks | Requests in it are encrypted with a key that is not in the database, and delivered ones are deleted after 30 days. | `test_requests_wait_for_a_crm_that_is_down`, `DeliveryRulesTest` |
+| Somebody gets advertising they did not ask for | Only an address whose owner pressed the button in a letter counts, and the card keeps the text they agreed to. In Telegram the bot asks first. | `test_only_whoever_confirmed_gets_the_news`, `test_a_reader_in_telegram_agrees_reads_and_leaves` |
+| The news go on after somebody has left | Leaving works in the letter, in the mail program and in the chat, also while the CRM is down. It counts for the address, whichever card it is on, and a mailing whose links are out there cannot be deleted. | `test_the_link_in_the_letter_*`, `test_the_button_of_a_mail_service_*`, `test_an_address_leaves_with_all_its_cards`, `test_nobody_has_to_come_back_*`, `test_a_mailing_stays_*` |
+| Somebody fills a stranger's mailbox with our letters | Three letters a day for an address, and then the same answer without a letter. | `test_a_stranger_cannot_fill_a_mailbox` |
+| The form tells who reads the news of a law firm | The answer is the same for every address. | `test_the_form_does_not_tell_who_reads_the_news` |
+| Somebody takes over n8n to find out who the clients are | Its key shows numbers, practices and deadlines. EspoCRM searches the names of clients also for those who may not read them, so the search is closed to it. The editor opens on this computer only, and its flows cannot run programs or open files. | `test_the_key_of_the_automation_*`, `test_the_flows_can_be_changed_only_*` |
+| Somebody makes up a new request | The CRM signs its reports, and n8n drops what is not signed. | `test_only_the_crm_can_report_a_request` |
+| A client tells the bot their story | The bot points to the website. Only commands get past the first program, so nothing stores the rest, a failed run included. | `test_what_somebody_tells_the_bot_is_kept_nowhere` |
+| A request is not told because n8n was down | The CRM repeats the report for six hours, and messages to the bot wait at Telegram for a day. | `test_a_report_waits_for_an_automation_that_is_down`, `test_messages_wait_while_the_automation_restarts` |
+| A flow stops and nobody notices | The administrator gets a mail with the flow, the step and the reason, once an hour. Every minute the bot also looks whether it still reaches the group of the office. | `test_somebody_learns_that_it_has_stopped` |
 | Somebody writes to a client in the name of the firm | SPF names the one server that may, DKIM signs what it sends, and DMARC asks everybody to refuse the rest. | `test_the_zone_says_who_may_write_in_the_name_of_the_firm`, `test_mail_to_a_client_leaves_with_the_signature_of_the_firm` |
 | Somebody writes to a lawyer in the name of a colleague or a client | The same three are checked on the way in, also for subdomains, and forged results of the checks are removed. | `test_forged_mail_is_refused`, `test_a_real_server_cannot_write_in_the_name_of_a_colleague` |
 | A password for the mail is stolen | It opens one mailbox. It writes only from that person's addresses, and from one computer not more than 30 messages a minute. | `test_a_stolen_password_*` |
@@ -232,6 +309,10 @@ Accepted for now:
 - The account `admin` of the CRM and the website has no second step, so that it works while the mail
   is down. Its password is in a file on the server, and whoever reads that can do anything there.
 - The name server and the mail server have no second one that would take over.
+- When n8n itself is down, nobody is told (0.6). The lawyers get their mail from the CRM all the same.
+- When Telegram fails in the middle of an issue, the readers of that minute do not get it. The mail to
+  the administrator says how many they were.
+- Answers of foreign mail servers to an issue ("no such address") are read by a person at `news@`.
 - There are no backups (0.6).
 
 ## Recipes
@@ -250,6 +331,12 @@ Accepted for now:
   come by themselves.
 - **A program that sends mail:** a line in `mail/programs`, its password in `scripts/secrets.sh`, and in
   `compose.yaml` as a secret of the program and of `mailboxes`.
+- **A new flow:** draw it in the editor, then
+  `docker compose exec automation n8n export:workflow --id=… --pretty`, and put the result into
+  `automation/flows`. In its settings name `failures` as the flow for errors. What it may ask the CRM is
+  in `ProgramsDoTheirWork` and in the role "Automation". `make check` names a forgotten key or address.
+- **Another service that wants to hear of inquiries** (Make, Zapier, a chat of another firm):
+  `make connect URL=…`. It gets what n8n gets, signed with a key of its own.
 - **Another way in** (a messenger, a phone system): give it an API user of its own, a channel in
   `Inquiry`, and let it create inquiries. The conflict check, the lawyer and the time to answer
   come from the CRM.

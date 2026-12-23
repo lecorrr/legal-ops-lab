@@ -10,5 +10,9 @@
     "legal:staff": {
         "className": "Espo\\Modules\\Legal\\Classes\\ConsoleCommands\\Staff",
         "listed": true
+    },
+    "legal:hook": {
+        "className": "Espo\\Modules\\Legal\\Classes\\ConsoleCommands\\Hook",
+        "listed": true
     }
 }

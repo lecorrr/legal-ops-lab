@@ -1,0 +1,8 @@
+{
+    "RetryHooks": {
+        "name": "Retry webhooks",
+        "isSystem": true,
+        "scheduling": "*/2 * * * *",
+        "jobClassName": "Espo\\Modules\\Legal\\Jobs\\RetryHooks"
+    }
+}

@@ -1,0 +1,290 @@
+{
+  "id": "telegram-news",
+  "name": "News in Telegram",
+  "description": "Every minute asks the CRM for the next readers of an issue whose time has come, and sends it to them. The CRM notes them before that, so nobody gets an issue twice, and for the same reason the sending is not tried again: n8n would repeat it for everybody. That Telegram answers is asked first, so an outage costs nobody an issue.",
+  "nodes": [
+    {
+      "id": "fb555fe7-6b34-58be-8a15-c1f685fe90bd",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 60
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ba7bab6e-1983-5b1b-a85e-41c030010cd6",
+      "name": "Does Telegram answer?",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "chat",
+        "operation": "get",
+        "chatId": "={{ $env.TELEGRAM_OFFICE_CHAT }}"
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "55bf37cc-83d8-5199-a95c-a01b07b44167",
+      "name": "Take the next readers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CRM_URL }}/api/v1/News/telegram/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "crm",
+          "name": "CRM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "f51512cf-9a84-5232-a12f-e4840d776877",
+      "name": "One by one",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "chats",
+        "include": "allOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "2033df28-0ae3-5c84-bd56-38cc9a74fc80",
+      "name": "Send the issue",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "chatId": "={{ $json.chats }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Відписатися",
+                    "additionalFields": {
+                      "callback_data": "news:stop"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "72eb9b80-09d1-55a7-95bf-649f8bf4e33c",
+      "name": "Do they refuse us?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "36c67352-7f7d-5f1a-b603-1c1ca5e0c5fd",
+              "leftValue": "={{ JSON.stringify($json.error) }}",
+              "rightValue": "Forbidden",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "941b57cb-11f8-58e9-9f5f-57197cdf7ac9",
+      "name": "Let the reader go",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        20
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $env.CRM_URL }}/api/v1/News/telegram/readers/{{ $('One by one').item.json.chats }}?blocked",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "crm",
+          "name": "CRM"
+        }
+      }
+    },
+    {
+      "id": "6fa39fe5-7b39-568e-83c3-21fdc5ad22eb",
+      "name": "Report the fault",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        220
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} of the readers did not get the news. The first reason: {{ JSON.stringify($json.error) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Does Telegram answer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Does Telegram answer?": {
+      "main": [
+        [
+          {
+            "node": "Take the next readers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take the next readers": {
+      "main": [
+        [
+          {
+            "node": "One by one",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One by one": {
+      "main": [
+        [
+          {
+            "node": "Send the issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the issue": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Do they refuse us?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Do they refuse us?": {
+      "main": [
+        [
+          {
+            "node": "Let the reader go",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report the fault",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "failures",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}

@@ -1,0 +1,20 @@
+{
+    "fields": {
+        "name": "Name",
+        "chat": "Chat Number",
+        "status": "Status",
+        "agreedAt": "Agreed At",
+        "leftAt": "Left At",
+        "lastIssue": "Last Issue"
+    },
+    "links": {
+        "lastIssue": "Last Issue"
+    },
+    "options": {
+        "status": {
+            "Reading": "Reading",
+            "Left": "Left",
+            "Blocked": "Blocked the Bot"
+        }
+    }
+}

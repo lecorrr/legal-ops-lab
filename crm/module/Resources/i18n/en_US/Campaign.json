@@ -1,0 +1,20 @@
+{
+    "fields": {
+        "telegramText": "Text for Telegram",
+        "telegramSendAt": "Send to Telegram At",
+        "telegramStatus": "Telegram",
+        "telegramSentCount": "Sent in Telegram"
+    },
+    "options": {
+        "telegramStatus": {
+            "": "Not Planned",
+            "Planned": "Planned",
+            "Sending": "Sending",
+            "Sent": "Sent"
+        }
+    },
+    "tooltips": {
+        "telegramText": "Plain text of up to 4000 characters, with links written out. The bot adds the button \"Unsubscribe\" itself. Empty: nothing goes to Telegram.",
+        "telegramSendAt": "From this minute on the bot sends the issue, to 25 people a minute. Until then the time can be changed or removed. To stop an issue that is on its way, set the status of the campaign to \"Inactive\"."
+    }
+}

@@ -1,11 +1,13 @@
 """What the CRM makes of an inquiry, and who may see it."""
 
+import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from lab import CRM, Crm, Site, WebsiteKey, client, new_request, wait_for
+from lab import CRM, ROOT, Crm, Site, WebsiteKey, client, new_request, wait_for
 from post import Mailbox, body
 
 
@@ -201,6 +203,17 @@ def test_the_owner_gets_a_mail_that_names_nobody(website_key: WebsiteKey, crm: C
     message = wait_for(lambda: Mailbox("ostap").with_text(number), "the mail", seconds=150)[0]
     assert message["Subject"].startswith(f"{number}: нове звернення")
     assert "Прізвище" not in message["Subject"] + body(message)
+
+
+@pytest.mark.parametrize(
+    "page",
+    sorted((ROOT / "crm/module/Resources/layouts").glob("*/*.json")),
+    ids=lambda page: f"{page.parent.name} {page.stem}",
+)
+def test_cards_look_as_the_module_says(crm: Crm, page: Path) -> None:
+    """EspoCRM keeps its own page of a client or a lead until metadata/app/layouts.json says so."""
+    shown = crm.http.get(f"/{page.parent.name}/layout/{page.stem}").json()
+    assert shown == json.loads(page.read_text())
 
 
 def test_signing_in_is_required() -> None:

@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4.0 (2026-12-23)
+
+Automation and mailings: the systems tell each other and the office what happened, and the firm has a
+newsletter that people can leave.
+
+- The news, by mail. A form on the home page and at `/pidpyska/`, a letter that asks to confirm the
+  address, and a link to leave in every issue. The links open a page with a button, because mail filters
+  open links before people do. The button "Unsubscribe" of Gmail and others works too. Marta writes and
+  sends the issues in the CRM, and `make demo` prepares one.
+- The news, in Telegram. A bot asks for consent, sends the same issue and lets go whoever presses the
+  button or blocks it. What people write to it is not kept. In the lab a page in the browser stands in
+  for Telegram; with the token of a real bot the same flows use the real one.
+- n8n, with five flows from this repository. The office reads about a new inquiry in Telegram, and once
+  more when nobody has answered it in time, without a name or the story. The administrator gets a mail
+  when a flow fails. The editor opens only on this computer.
+- `make connect URL=…` tells another service about new inquiries as well, and `make disconnect` stops it.
+  A guide in Ukrainian builds the same flow in Make and in Zapier.
+- The CRM signs its reports and repeats them for six hours. EspoCRM itself gives up when the connection is
+  refused once.
+- The key of a program opens exactly the calls that it needs, and only with the parameters it needs.
+  EspoCRM's search finds clients by name also for those who may not read names.
+- A colleague's new role counts at once, also in sessions that are open. The CRM went on with the old
+  rights until the next `make up`.
+- The cards of clients, contacts and leads show their matters and inquiries. The module has said so since
+  0.1.0, but EspoCRM kept its own pages.
+- `make up` brings new texts from the repository to pages that nobody has edited. Edited ones stay as they
+  are.
+- Every container has a limit of memory, so that a fault in one cannot take the whole computer with it.
+  `make test` does not start when less than 3 GB are free.
+- Guides for sending the news, for Make and Zapier, for a real bot, and a runbook for a silent Telegram.
+
+After an update from 0.3.1 run `make staff` once: `news@` goes to Marta and `automation@` to Taras. The
+lab uses about 1.3 GB of memory now, half of it for n8n.
+
 ## 0.3.1 (2026-12-23)
 
 The mail server renews its certificate without throwing anybody out.

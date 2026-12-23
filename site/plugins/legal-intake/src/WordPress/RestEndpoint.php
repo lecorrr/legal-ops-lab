@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LegalIntake\WordPress;
 
+use LegalIntake\Core\Form;
 use LegalIntake\Core\FormToken;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -39,7 +40,7 @@ final readonly class RestEndpoint
         $result = $this->handler->handle($input, (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
 
         if ($result->isAccepted()) {
-            return new WP_REST_Response(['message' => Messages::accepted()], $result->httpStatus);
+            return new WP_REST_Response(['message' => Messages::accepted(Form::from($input['form']))], $result->httpStatus);
         }
 
         return new WP_REST_Response([

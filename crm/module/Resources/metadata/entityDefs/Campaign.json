@@ -1,0 +1,36 @@
+{
+    "fields": {
+        "telegramText": {
+            "type": "text",
+            "maxLength": 4000,
+            "rowsMin": 6,
+            "tooltip": true
+        },
+        "telegramSendAt": {
+            "type": "datetime",
+            "tooltip": true
+        },
+        "telegramStatus": {
+            "type": "enum",
+            "options": [
+                "",
+                "Planned",
+                "Sending",
+                "Sent"
+            ],
+            "default": "",
+            "readOnly": true,
+            "style": {
+                "Planned": "primary",
+                "Sending": "warning",
+                "Sent": "success"
+            },
+            "displayAsLabel": true
+        },
+        "telegramSentCount": {
+            "type": "int",
+            "readOnly": true,
+            "min": 0
+        }
+    }
+}

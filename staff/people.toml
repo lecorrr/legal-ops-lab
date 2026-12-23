@@ -27,13 +27,13 @@ site = "editor"
 [people.taras]
 name = "Тарас Ліщина"
 role = "administrator"
-addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm"]
+addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm", "automation"]
 equipment = ["ThinkPad T14, №1", "ключ від серверної, №2"]
 
 [people.marta]
 name = "Марта Гнатюк"
 role = "intake-manager"
-addresses = ["office"]
+addresses = ["office", "news"]
 practices = ["other"]
 equipment = ["ThinkPad E14, №3", "робочий телефон, №4"]
 

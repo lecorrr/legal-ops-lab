@@ -27,7 +27,8 @@ final readonly class Plugin
         $delivery = new Delivery($table, new CrmClient($settings), $vault, $settings);
         $handler = new SubmitHandler($table, $delivery, $vault, new RateLimit($settings->secret()), $settings);
         $post = new PagePost($handler);
-        $block = new FormBlock(new FormView($post, $settings), $this->file, $this->version());
+        $newsLinks = new NewsLinks($table, $delivery, $vault, $settings);
+        $block = new FormBlock(new FormView($post, $settings), $newsLinks, $this->file, $this->version());
         $endpoint = new RestEndpoint($handler, $settings);
         $screen = new AdminScreen($table, $delivery, $vault);
         $personalData = new PersonalData($table, $vault);
@@ -41,6 +42,7 @@ final readonly class Plugin
         add_action('init', $block->register(...));
         add_action('rest_api_init', $endpoint->register(...));
         add_action('template_redirect', $post->receive(...));
+        add_action('template_redirect', $newsLinks->receive(...));
         add_action('admin_menu', $screen->register(...));
         add_action(AdminScreen::actionName(), $screen->send(...));
 

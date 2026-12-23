@@ -7,8 +7,8 @@ namespace Espo\Modules\Legal\Tools\Setup;
 use RuntimeException;
 
 /**
- * Reads what the setup commands need: the module's own JSON files, the container's environment
- * and its secrets.
+ * Reads what the setup commands need: the module's own files, the container's environment and its
+ * secrets.
  */
 final class Resource
 {
@@ -22,6 +22,12 @@ final class Resource
         return json_decode(self::read(self::DIRECTORY . "/$name.json"), true, flags: JSON_THROW_ON_ERROR);
     }
 
+    /** @param string $path A file next to the JSON files. */
+    public static function text(string $path): string
+    {
+        return self::read(self::DIRECTORY . "/$path");
+    }
+
     public static function variable(string $name): string
     {
         $value = getenv($name);
@@ -31,6 +37,12 @@ final class Resource
         }
 
         return $value;
+    }
+
+    /** An address for links, without the port when it is the usual one. */
+    public static function address(string $variable): string
+    {
+        return (string) preg_replace('/:443$/', '', self::variable($variable));
     }
 
     /** The content of the file that the environment variable names, as Docker secrets are passed. */

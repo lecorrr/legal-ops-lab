@@ -25,7 +25,7 @@ final readonly class FormView
         $id = "intake-{$form->value}";
 
         if ($this->post->isSent($form)) {
-            return sprintf('<div class="intake" id="%s"><p class="intake__done" role="status">%s</p></div>', $id, esc_html(Messages::accepted()));
+            return sprintf('<div class="intake" id="%s"><p class="intake__done" role="status">%s</p></div>', $id, esc_html(Messages::accepted($form)));
         }
 
         $result = $this->post->resultFor($form);
@@ -38,7 +38,7 @@ final readonly class FormView
                 %6$s
                 %7$s
                 <button class="intake__submit wp-element-button" type="submit">%8$s</button>
-            </form></div>',
+            </form>%10$s</div>',
             $id,
             esc_url(remove_query_arg(PagePost::SENT_PARAMETER) . "#$id"),
             esc_url(rest_url(RestEndpoint::NAMESPACE . RestEndpoint::ROUTE)),
@@ -46,8 +46,20 @@ final readonly class FormView
             esc_html($error),
             implode("\n", $fields),
             $this->hidden($form, $result),
-            esc_html($form === Form::Callback ? __('Call me back', 'legal-intake') : __('Send the request', 'legal-intake')),
+            esc_html(Labels::button($form)),
             esc_attr(Messages::noConnection()),
+            $form === Form::News ? $this->telegram() : '',
+        );
+    }
+
+    /** The news also come by a bot, to which nobody has to give an address. */
+    private function telegram(): string
+    {
+        return $this->settings->telegramUrl === '' ? '' : sprintf(
+            '<p class="intake__other">%s <a href="%s">%s</a></p>',
+            esc_html__('Or', 'legal-intake'),
+            esc_url(add_query_arg('start', 'news', $this->settings->telegramUrl)),
+            esc_html__('get the news in Telegram', 'legal-intake'),
         );
     }
 
@@ -78,7 +90,7 @@ final readonly class FormView
                 '<div class="intake__field intake__field--consent"><label><input type="checkbox" value="yes" %s%s> <span>%s</span></label>%s</div>',
                 $attributes,
                 checked($value, 'yes', false),
-                $this->consent(),
+                $this->consent($form),
                 $error,
             );
         }
@@ -167,7 +179,7 @@ final readonly class FormView
         return is_string($value) ? $value : '';
     }
 
-    private function consent(): string
+    private function consent(Form $form): string
     {
         $policy = get_privacy_policy_url();
         $link = $policy === '' ? '' : sprintf(
@@ -176,6 +188,6 @@ final readonly class FormView
             esc_html__('How we handle personal data', 'legal-intake'),
         );
 
-        return esc_html(Consent::text()) . $link;
+        return esc_html(Consent::text($form)) . $link;
     }
 }

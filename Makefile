@@ -2,8 +2,8 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
-.PHONY: help up demo forge staff access new-password addresses down reset browser format check \
-	test
+.PHONY: help up demo forge staff access new-password connect disconnect addresses down reset \
+	browser format check test
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its
 # packages and pytest plugins ahead of the virtual environment's.
@@ -16,6 +16,7 @@ export BUILDX_NO_DEFAULT_ATTESTATIONS := 1
 PHP_TOOLS := legal-ops-lab/php-tools
 IN_PHP_TOOLS := docker run --rm --user $(shell id -u):$(shell id -g) --volume "$(CURDIR)":/lab
 UV := uv run --locked
+HOOK := docker compose exec -T --user www-data crm bin/command legal:hook
 
 # Hands a letter to the firm's mail server from the server of an invented client.
 define send_from_the_client
@@ -45,6 +46,12 @@ access: ## Who can open what in the mail, the CRM and the website
 new-password: ## End the sessions and passwords of somebody: make new-password NAME=ostap
 	@python3 -m staff new-password $(if $(NAME),"$(NAME)",$(error Say whose: make new-password NAME=ostap))
 
+connect: ## Report new inquiries to Make or Zapier too: make connect URL=https://… (alone: a list)
+	@$(HOOK) $(if $(URL),add "$(URL)",list)
+
+disconnect: ## Stop reporting to it: make disconnect URL=https://…
+	@$(HOOK) remove "$(if $(URL),$(URL),$(error Say from where: make disconnect URL=https://…))"
+
 addresses: ## Where to open everything, and which file has the password
 	@scripts/addresses.sh
 
@@ -71,7 +78,7 @@ check: ## Style, static analysis and unit tests (no lab needed)
 	$(UV) ruff format --check .
 	$(UV) ruff check .
 	$(UV) mypy
-	$(UV) pytest tests/staff
+	$(UV) pytest tests/staff tests/automation
 
 test: ## End-to-end tests against a second, empty lab that is removed afterwards
 	scripts/secrets.sh

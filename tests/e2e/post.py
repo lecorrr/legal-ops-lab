@@ -16,8 +16,6 @@ from email.parser import BytesParser
 from email.utils import formatdate
 from typing import Any
 
-import httpx
-
 from lab import MAIL_OUTSIDE, PORT, ROOT, Site, client, look_up, mail_password, wait_for
 
 SMTP, IMAP = "smtp.fictio.test", "imap.fictio.test"
@@ -201,19 +199,28 @@ def body(message: EmailMessage) -> str:
     return "" if part is None else str(part.get_content())
 
 
+def found_outside(query: str) -> list[bytes]:
+    """The messages that came to somebody outside the firm, the newest first."""
+    mailpit = client(f"{MAIL_OUTSIDE}/api/v1")
+    answer = mailpit.get("/search", params={"query": query})
+    answer.raise_for_status()
+    return [
+        mailpit.get(f"/message/{message['ID']}/raw").content
+        for message in answer.json()["messages"]
+    ]
+
+
 def arrived_outside(sent: EmailMessage) -> bytes:
     """The message as the recipient outside the firm got it."""
-    mailpit = client(f"{MAIL_OUTSIDE}/api/v1")
+    return wait_for(lambda: found_outside(f'subject:"{sent["Subject"]}"'), "the delivery outside")[
+        0
+    ]
 
-    def search() -> list[dict[str, Any]]:
-        answer = mailpit.get("/search", params={"query": f'subject:"{sent["Subject"]}"'})
-        answer.raise_for_status()
-        found: list[dict[str, Any]] = answer.json()["messages"]
-        return found
 
-    found = wait_for(search, "the delivery outside")
-    raw: httpx.Response = mailpit.get(f"/message/{found[0]['ID']}/raw")
-    return raw.content
+def letters_to(address: str) -> list[EmailMessage]:
+    """What somebody outside the firm has got, the newest first."""
+    parser = BytesParser(policy=email.policy.default)
+    return [parser.parsebytes(message) for message in found_outside(f'to:"{address}"')]
 
 
 def certificate(name: str, port: int, starttls: bool = False) -> dict[str, Any]:

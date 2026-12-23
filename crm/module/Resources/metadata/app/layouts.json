@@ -1,0 +1,19 @@
+{
+    "Account": {
+        "relationships": {"module": "Legal"}
+    },
+    "Contact": {
+        "relationships": {"module": "Legal"}
+    },
+    "Lead": {
+        "detail": {"module": "Legal"},
+        "relationships": {"module": "Legal"}
+    },
+    "Campaign": {
+        "detail": {"module": "Legal"}
+    },
+    "MassEmail": {
+        "detail": {"module": "Legal"},
+        "detailSmall": {"module": "Legal"}
+    }
+}

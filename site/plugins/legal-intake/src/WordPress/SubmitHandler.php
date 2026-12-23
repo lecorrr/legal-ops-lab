@@ -24,6 +24,9 @@ final readonly class SubmitHandler
     /** Hidden from people; a filled value means a bot. */
     public const TRAP_FIELD = 'website';
 
+    /** Somebody can put a stranger's address into the news form, but not fill their mailbox. */
+    private const LETTERS_A_DAY = 3;
+
     public function __construct(
         private SubmissionTable $table,
         private Delivery $delivery,
@@ -64,9 +67,15 @@ final readonly class SubmitHandler
             language: $language,
             values: $checked->values,
             origin: Origin::fromInput($input),
-            consentVersion: Consent::version($language),
+            consentVersion: Consent::version($form, $language),
             submittedAt: new DateTimeImmutable(),
         );
+
+        if ($form === Form::News && $this->hasLettersEnough($submission->email())) {
+            // Whoever asks does not get to know who is on the list.
+            return SubmitResult::accepted();
+        }
+
         $isSpam = ($input[self::TRAP_FIELD] ?? '') !== '';
         $id = $this->store($submission, $token->submissionId(), $isSpam);
 
@@ -75,6 +84,13 @@ final readonly class SubmitHandler
         }
 
         return SubmitResult::accepted();
+    }
+
+    private function hasLettersEnough(string $email): bool
+    {
+        $sent = $this->table->countLately(Form::News->value, $this->vault->fingerprint($email), DAY_IN_SECONDS);
+
+        return $sent >= self::LETTERS_A_DAY;
     }
 
     /**
@@ -96,7 +112,7 @@ final readonly class SubmitHandler
                 id: $candidate,
                 form: $submission->form->value,
                 language: $submission->language,
-                payload: $this->vault->lock($submission->toInquiry($candidate)),
+                payload: $this->vault->lock($submission->toCrm($candidate)),
                 fingerprint: $fingerprint,
                 emailFingerprint: $this->vault->fingerprint($submission->email()),
                 status: $isSpam ? SubmissionStatus::Spam : SubmissionStatus::Pending,

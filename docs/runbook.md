@@ -2,6 +2,8 @@
 
 - [Requests do not reach the CRM](#requests-do-not-reach-the-crm)
 - [Mail does not arrive](#mail-does-not-arrive)
+- [Telegram is silent](#telegram-is-silent)
+- [An issue of the news has to be stopped](#an-issue-of-the-news-has-to-be-stopped)
 - [A certificate runs out](#a-certificate-runs-out)
 - [Somebody joins, leaves or loses a password](#somebody-joins-leaves-or-loses-a-password)
 - [The signing key has to be changed](#the-signing-key-has-to-be-changed)
@@ -128,6 +130,72 @@ docker compose exec smtp postqueue -f
 **Our mail lands in somebody's spam folder.** Send a message to an address of your own at another
 provider and read `Authentication-Results` in its headers. `spf`, `dkim` and `dmarc` all have to say
 `pass`. In the lab, `make test` checks the same.
+
+## Telegram is silent
+
+**How you notice.** A mail to `it@fictio.test` with the subject "Автоматизація зупинилася" and the name of
+the flow. The same fault is told once an hour. When n8n itself is down there is no mail, and the group
+of the office stays empty.
+
+**What it means for the firm.** No request is lost and every lawyer gets their mail, because the CRM sends
+that itself. But nobody is reminded of requests that wait too long, and an issue of the news may stop
+half way.
+
+### Look
+
+```bash
+docker compose ps automation telegram-updates
+```
+
+```bash
+docker compose logs --since 1h automation telegram-updates
+```
+
+What failed, and at which step: `http://localhost:7678`, as `it@fictio.test` with the password in
+`secrets/automation_password`. Open the flow and then "Executions". Runs that went well are not kept,
+and neither are those of "Readers in Telegram", because there are names in them.
+
+### Repair
+
+The mail names the step ("Де") and the reason ("Чому").
+
+| Step and reason | Cause | What to do |
+|---|---|---|
+| "Does Telegram answer?", `connection cannot be established` | Telegram cannot be reached | in the lab `docker compose up -d --wait telegram`. The real one is down or blocked: wait. Nothing was sent, and it goes on by itself |
+| the same step, `chat not found` or `bot was kicked` | the bot is no longer in the group of the office | add it again. A group that has become a supergroup has a new number: `TELEGRAM_OFFICE_CHAT` |
+| the same step, `Unauthorized` | somebody has made a new token for the bot | put it into `secrets/telegram_token`, then `make up` |
+| "Ask the CRM" or "Take the next readers", `401` or `403` | the user `automation` was changed in the CRM | `make up`, which restores the user, its role and its key |
+| the same steps, `502` | the CRM is down | `docker compose logs --tail 50 crm`, then `docker compose up -d --wait` |
+| "Report the fault", with a number of readers | Telegram failed while an issue was going out | these readers miss this issue. When there are many, send it again as a new campaign, and say so in its first line |
+| nothing by mail, but `Telegram answered 409` in the log of `telegram-updates` | something else asks for the messages of the same bot, such as a scenario in Make | give it a bot of its own |
+
+Reports that the CRM could not deliver are repeated for six hours. What people have written to the bot
+waits at Telegram for a day.
+
+A flow that somebody has broken in the editor is repaired by the repository. This throws away what was
+changed there by hand:
+
+```bash
+docker compose exec automation rm /home/node/.n8n/applied
+```
+
+```bash
+docker compose restart automation
+```
+
+## An issue of the news has to be stopped
+
+Set the status of the campaign to "Неактивна". Letters and messages that have not left yet stay where they
+are; what has left cannot be called back. Letters go out in groups of 20 every five minutes, and
+messages in groups of 25 every minute, so there is time to stop the rest.
+
+When the CRM cannot be reached and letters must not leave:
+
+```bash
+docker compose stop crm-daemon automation
+```
+
+After the repair, set the status first and then start both again with `make up`.
 
 ## A certificate runs out
 

@@ -2,3 +2,5 @@
 # secrets/NAME_mail_password. The mailboxes of people come from staff/people.toml.
 site
 crm
+news
+automation

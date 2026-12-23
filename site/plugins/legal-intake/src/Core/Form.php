@@ -12,6 +12,7 @@ enum Form: string
 {
     case Request = 'request';
     case Callback = 'callback';
+    case News = 'news';
 
     /** The codes of the practice areas in the CRM. */
     public const PRACTICES = ['trademarks', 'it-contracts', 'personal-data', 'companies-abroad', 'other'];
@@ -38,6 +39,10 @@ enum Form: string
                 new Field('name', FieldType::Text, isRequired: true, maxLength: 150),
                 new Field('phone', FieldType::Phone, isRequired: true, maxLength: 40),
                 new Field('call_time', FieldType::Choice, isRequired: true, choices: self::CALL_TIMES),
+                new Field('consent', FieldType::Consent, isRequired: true),
+            ],
+            self::News => [
+                new Field('email', FieldType::Email, isRequired: true, maxLength: 254),
                 new Field('consent', FieldType::Consent, isRequired: true),
             ],
         };

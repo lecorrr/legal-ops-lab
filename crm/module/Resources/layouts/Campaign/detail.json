@@ -1,0 +1,54 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "type"
+                },
+                {
+                    "name": "targetLists"
+                }
+            ],
+            [
+                {
+                    "name": "description",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Telegram",
+        "rows": [
+            [
+                {
+                    "name": "telegramText",
+                    "fullWidth": true
+                }
+            ],
+            [
+                {
+                    "name": "telegramSendAt"
+                },
+                {
+                    "name": "telegramStatus"
+                }
+            ],
+            [
+                {
+                    "name": "telegramSentCount"
+                },
+                false
+            ]
+        ]
+    }
+]

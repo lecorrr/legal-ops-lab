@@ -13,6 +13,7 @@ final readonly class FormBlock
 
     public function __construct(
         private FormView $view,
+        private NewsLinks $newsLinks,
         private string $pluginFile,
         private string $version,
     ) {}
@@ -50,10 +51,18 @@ final readonly class FormBlock
             'supports' => ['autoRegister' => true, 'html' => false],
             'style_handles' => ['legal-intake'],
             'view_script_handles' => ['legal-intake'],
-            'render_callback' => fn(array $attributes): string => $this->view->render(
-                Form::tryFrom((string) $attributes['form']) ?? Form::Request,
-                ['practice' => (string) $attributes['practice']],
-            ),
+            'render_callback' => $this->render(...),
         ]);
+    }
+
+    /**
+     * @param array<string, string> $attributes
+     */
+    private function render(array $attributes): string
+    {
+        $form = Form::tryFrom($attributes['form']) ?? Form::Request;
+        $answer = $form === Form::News ? $this->newsLinks->render() : null;
+
+        return $answer ?? $this->view->render($form, ['practice' => $attributes['practice']]);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Espo\Modules\Legal\Tools\Staff;
 
 use Espo\Classes\FieldProcessing\User\LastAccessLoader;
+use Espo\Core\Acl\Cache\Clearer;
 use Espo\Core\FieldProcessing\Loader\Params;
 use Espo\Core\Mail\Exceptions\SendingError;
 use Espo\Entities\PasswordChangeRequest;
@@ -39,6 +40,7 @@ class Accounts
         private LastAccessLoader $lastAccess,
         private PracticeAreas $practiceAreas,
         private Handover $handover,
+        private Clearer $rememberedRights,
     ) {}
 
     /**
@@ -80,9 +82,11 @@ class Accounts
      */
     public function save(string $login, string $name, string $email, string $role, array $practices): void
     {
-        $this->entityManager->getTransactionManager()->run(
-            fn() => $this->saveUser($login, $name, $email, $role, $practices),
+        $user = $this->entityManager->getTransactionManager()->run(
+            fn(): User => $this->saveUser($login, $name, $email, $role, $practices),
         );
+        // Otherwise the sessions that are open go on with the old role.
+        $this->rememberedRights->clearForUser($user);
     }
 
     /**
@@ -124,7 +128,7 @@ class Accounts
     /**
      * @param list<string> $practices
      */
-    private function saveUser(string $login, string $name, string $email, string $role, array $practices): void
+    private function saveUser(string $login, string $name, string $email, string $role, array $practices): User
     {
         $user = $this->find($login) ?? $this->entityManager->getRDBRepositoryByClass(User::class)->getNew();
         $isOpened = $user->isNew() || !$user->isActive();
@@ -147,6 +151,8 @@ class Accounts
         } elseif ($this->security($user)->get('auth2FAMethod') !== self::BY_APP) {
             $this->askForCodeByMail($user);
         }
+
+        return $user;
     }
 
     private function endSessions(User $user): void

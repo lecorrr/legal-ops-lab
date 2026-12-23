@@ -1,0 +1,29 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "startAt"
+                },
+                {
+                    "name": "emailTemplate"
+                }
+            ],
+            [
+                {
+                    "name": "targetLists",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    }
+]

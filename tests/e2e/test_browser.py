@@ -53,11 +53,13 @@ def test_keeps_the_text_when_the_connection_is_lost(page: Page) -> None:
     form.get_by_label("Your name").fill("John")
     page.context.set_offline(True)
     form.get_by_role("button", name="Send the request").click()
-    expect(form.get_by_role("alert")).to_contain_text("Your text is still here")
+    expect(form.get_by_role("alert")).to_contain_text("there is no connection to the site")
     expect(form.get_by_label("Your name")).to_have_value("John")
 
 
-@pytest.mark.parametrize("path", ["/", "/en/", "/it-contracts/", "/contacts/", "/articles/"])
+@pytest.mark.parametrize(
+    "path", ["/", "/en/", "/it-contracts/", "/contacts/", "/articles/", "/pidpyska/"]
+)
 def test_fits_a_phone(page: Page, path: str) -> None:
     page.goto(SITE + path)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

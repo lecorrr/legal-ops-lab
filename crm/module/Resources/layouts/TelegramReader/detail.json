@@ -1,0 +1,31 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "agreedAt"
+                },
+                {
+                    "name": "leftAt"
+                }
+            ],
+            [
+                {
+                    "name": "lastIssue"
+                },
+                {
+                    "name": "chat"
+                }
+            ]
+        ]
+    }
+]

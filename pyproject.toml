@@ -1,7 +1,7 @@
 [project]
 name = "legal-ops-lab"
-version = "0.3.1"
-description = "The staff tool in staff/ and the tests. Only the tests need these packages."
+version = "0.4.0"
+description = "The staff tool, the Telegram programs and the tests. Only the tests need these packages."
 requires-python = ">=3.12"
 dependencies = ["dkimpy", "dnspython", "httpx", "playwright", "pytest"]
 
@@ -23,12 +23,14 @@ ignore = ["PLR2004", "PLC0415", "RUF001", "RUF002", "RUF003", "S603", "S607"]
 
 [tool.ruff.lint.per-file-ignores]
 # Passwords of invented people are no secret.
-"tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106", "S608"]  # ids of the lab itself go into the SQL
 "staff/__main__.py" = ["T20"]
+# They run in containers of their own and call the addresses from compose.yaml.
+"telegram/*.py" = ["S108", "S310", "T20"]
 
 [tool.mypy]
 strict = true
-files = ["staff", "tests"]
+files = ["staff", "telegram", "tests"]
 mypy_path = ["tests/e2e", "tests/staff"]
 
 [[tool.mypy.overrides]]

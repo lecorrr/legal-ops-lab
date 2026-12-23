@@ -5,8 +5,9 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.3.1 has the firm's website, its CRM, its domain with DNS, certificates and mail, and the
-accounts of its staff. The [roadmap](#roadmap) lists the parts still to come.
+Version 0.4.0 has the firm's website, its CRM, its domain with DNS, certificates and mail, the
+accounts of its staff, and the automation around them. The [roadmap](#roadmap) lists the parts still
+to come.
 
 ![The home page of the site](docs/images/site.png)
 
@@ -64,6 +65,21 @@ A new colleague finds the invitations in the new mailbox. When somebody leaves, 
 every open session ends at once, and a colleague has the mail, the open matters and the new
 requests. `make access` shows who can open what, and which accounts nobody put on the list.
 
+**The automation** is five flows in n8n, kept in this repository like the rest of the code. The office
+reads about a new request in Telegram, and once more when nobody has answered it in time: the number,
+the practice, the deadline and a link, but not whose request it is. n8n has a key that cannot find out
+either. Another service can be told as well; there is a [guide](docs/uk/make-i-zapier.md) for the same
+flow in Make and Zapier. When a flow fails, the administrator gets a mail.
+
+![The flow behind the bot: who wants the news, who has had enough, and what happens then](docs/images/flow.png)
+
+**The news** goes out once a month, by mail and in Telegram, to those who asked for it. An address counts
+when its owner has pressed the button in a letter. Leaving takes one press as well: in the letter, in
+the mail program itself, or under the message of the bot. It works while the CRM is down. What people
+write to the bot is kept nowhere, because a chat is no place for the story of a client.
+
+<img src="docs/images/telegram.png" alt="A reader agrees, gets an issue and can leave with one button" width="320">
+
 **Access** is as narrow as the job. The website can add inquiries to the CRM and do nothing
 else there, so a break-in on the site does not open the clients' files. Lawyers see their own
 inquiries, leads and matters. A password alone opens neither the CRM nor the website, and a stolen
@@ -93,13 +109,14 @@ valid for names under `fictio.test`. To open the lab in Chrome without a warning
 certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n legal-ops-lab -i secrets/ca.crt
 ```
 
-Clients and matters to look at, and a client's letter in the office's mailbox:
+Clients and matters to look at, a client's letter in the office's mailbox, and an issue of the news
+that waits to be sent:
 
 ```bash
 make demo
 ```
 
-Six things to try:
+Eight things to try:
 
 1. Send a request from the trademarks page. It is in the CRM a second later, and the lawyer
    `ostap` has a mail about it within a minute.
@@ -114,6 +131,11 @@ Six things to try:
 6. Hire somebody: a new section at the end of `staff/people.toml`, then `make staff`. Open the new
    mailbox and follow the invitation to the CRM. Then let them go with `leaves` and `successor`, and
    look what is left of the open windows.
+7. Subscribe to the news at `https://www.fictio.test:7443/pidpyska/`, with any address you like, and in
+   Telegram, where you play the reader at `https://outside.fictio.test:7443/telegram/`. Then sign in to
+   the CRM as `marta` and send the issue that `make demo` has prepared ([how](docs/uk/novyny.md)).
+8. Open the flows at `http://localhost:7678`, as `it@fictio.test` with the password in
+   `secrets/automation_password`. The group of the office is in Telegram too, under "Fictio: звернення".
 
 A mail program on this computer needs two more names, and the settings from
 [docs/uk/poshta.md](docs/uk/poshta.md):
@@ -123,10 +145,10 @@ printf "10.213.7.4 smtp.fictio.test\n10.213.7.5 imap.fictio.test\n" | sudo tee -
 ```
 
 `make down` stops the lab and keeps its data; until then it comes back by itself after a restart
-or a power cut. It uses less than 1 GB of memory. Ports 7443 and 7080 are open on this computer
-only. The containers use the network 10.213.7.0/26, and so does this computer to reach the mail
-server and the name server. To change them, put `HTTPS_PORT`, `HTTP_PORT` and `NETWORK` (the first
-three numbers, `10.213.7`) in a file called `.env`.
+or a power cut. It uses about 1.3 GB of memory, half of it for n8n. Ports 7443, 7080 and 7678 are open
+on this computer only. The containers use the network 10.213.7.0/26, and so does this computer to reach
+the mail server and the name server. To change them, put `HTTPS_PORT`, `HTTP_PORT`, `AUTOMATION_PORT` and
+`NETWORK` (the first three numbers, `10.213.7`) in a file called `.env`.
 
 ## Checks
 
@@ -136,44 +158,48 @@ make browser   # once: the browser for the end-to-end tests
 make test      # starts a second, empty lab, tests it from outside and removes it
 ```
 
-The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, the website and an
-intruder do: they send the form with and without its script, stop the CRM in the middle, forge
-mail, guess passwords, try the website's key on everything it should not open, and let a colleague
-come and leave. The tests need
-[uv](https://docs.astral.sh/uv/). `E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome
-you have instead of the downloaded one. The pipeline runs `make check` and `make test` too.
+The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, a reader, the website and
+an intruder do: they send the form with and without its script, stop the CRM in the middle, forge
+mail, guess passwords, try the keys of the programs on everything they should not open, let a colleague
+come and leave, and let readers subscribe, block the bot and change their minds. They take a quarter of
+an hour and need 3 GB of free memory and [uv](https://docs.astral.sh/uv/).
+`E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome you have instead of the downloaded one.
+The pipeline runs `make check` and `make test` too.
 
 ## Where things are
 
 ```
 site/       the website: image, theme, the request form plugin, languages and SEO, the pages
 crm/        the CRM: image and the Legal module
+automation/ n8n: its flows, and the program that puts them in place
+telegram/   a stand-in for Telegram, and the program that asks Telegram for messages
 dns/        the zones, and the name server that answers from them
 mail/       the mail server: Postfix, Dovecot, Rspamd
 staff/      the list of people, and the program that opens and closes their accounts
 webmail/    the settings of Roundcube
 ca/         the certificate authority
-edge/       Caddy, which has the only open ports
+edge/       Caddy, the way in to everything that has a name
 db/         one database and one account per application
 scripts/    what the Makefile calls
-tests/      unit tests (php, staff) and end-to-end tests (e2e)
+tests/      unit tests (php, staff, automation) and end-to-end tests (e2e)
 docs/       runbooks, and guides for the staff (in Ukrainian)
 ```
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the parts, the decisions and the threat model
 - [docs/runbook.md](docs/runbook.md): what to do when requests do not reach the CRM, when mail
-  does not arrive, when a certificate runs out, and when somebody joins, leaves or loses a laptop
+  does not arrive, when Telegram is silent, when a certificate runs out, and when somebody joins, leaves
+  or loses a laptop
 - [docs/real-domain.md](docs/real-domain.md): what changes with a real domain, a mail server on
-  the internet or Google Workspace
+  the internet or Google Workspace, and a real bot
 - [docs/uk/pershyi-den.md](docs/uk/pershyi-den.md): the first day of a new colleague
 - [docs/uk/redaktoru.md](docs/uk/redaktoru.md): how to add a page, a form or an article
 - [docs/uk/poshta.md](docs/uk/poshta.md): how to read and write mail, in the browser and elsewhere
+- [docs/uk/novyny.md](docs/uk/novyny.md): how to send an issue of the news
+- [docs/uk/make-i-zapier.md](docs/uk/make-i-zapier.md): n8n, Make or Zapier, and the same flow in each
 - [docs/uk/kompiuter.md](docs/uk/kompiuter.md): which computer to buy, and how to set it up
 
 ## Roadmap
 
-- 0.4, automation: the same flow in n8n, Zapier and Make; mailings by email and Telegram with
-  consent and a way out
 - 0.5, SEO and contractors: an audit that opens tasks for the developer and the SEO team and
   checks that they were done
 - 0.6, uptime and AI: alerts, restores on a timer, and an assistant that answers staff from
@@ -182,8 +208,8 @@ docs/       runbooks, and guides for the staff (in Ukrainian)
 ## Not for production as it is
 
 This is a lab on one computer. Mail for anybody outside the firm goes to Mailpit and not to
-people, the certificate authority is its own, and there are no backups yet (0.6). The site says
-on every page that the firm is invented.
+people, a page in the browser stands in for Telegram, the certificate authority is its own, and there
+are no backups yet (0.6). The site says on every page that the firm is invented.
 
 The code is under the [MIT License](LICENSE). The fonts have their own licenses, next to them
 in `site/themes/fictio/assets/fonts`.

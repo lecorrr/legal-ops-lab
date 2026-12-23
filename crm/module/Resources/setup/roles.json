@@ -35,7 +35,50 @@
             "PracticeArea": {"create": "no", "read": "all", "edit": "no", "delete": "no"},
             "Task": {"create": "yes", "read": "all", "edit": "all", "delete": "own", "stream": "all"},
             "Meeting": {"create": "yes", "read": "all", "edit": "all", "delete": "own", "stream": "all"},
-            "Call": {"create": "yes", "read": "all", "edit": "all", "delete": "own", "stream": "all"}
+            "Call": {"create": "yes", "read": "all", "edit": "all", "delete": "own", "stream": "all"},
+            "Campaign": {"create": "yes", "read": "all", "edit": "all", "delete": "all"},
+            "TargetList": {"create": "yes", "read": "all", "edit": "all", "delete": "no"},
+            "EmailTemplate": {"create": "yes", "read": "all", "edit": "all", "delete": "all"},
+            "TelegramReader": {"create": "no", "read": "all", "edit": "all", "delete": "all"}
+        }
+    },
+    {
+        "name": "Automation",
+        "data": {
+            "Inquiry": {"create": "no", "read": "all", "edit": "no", "delete": "no", "stream": "no"},
+            "TelegramReader": {"create": "yes", "read": "no", "edit": "all", "delete": "no"}
+        },
+        "fieldData": {
+            "Inquiry": {
+                "name": {"read": "no", "edit": "no"},
+                "channel": {"read": "no", "edit": "no"},
+                "form": {"read": "no", "edit": "no"},
+                "language": {"read": "no", "edit": "no"},
+                "company": {"read": "no", "edit": "no"},
+                "email": {"read": "no", "edit": "no"},
+                "phone": {"read": "no", "edit": "no"},
+                "practiceAreaCode": {"read": "no", "edit": "no"},
+                "opposingParty": {"read": "no", "edit": "no"},
+                "message": {"read": "no", "edit": "no"},
+                "preferredTime": {"read": "no", "edit": "no"},
+                "conflictStatus": {"read": "no", "edit": "no"},
+                "conflictDetails": {"read": "no", "edit": "no"},
+                "firstResponseAt": {"read": "no", "edit": "no"},
+                "lead": {"read": "no", "edit": "no"},
+                "contact": {"read": "no", "edit": "no"},
+                "page": {"read": "no", "edit": "no"},
+                "referrer": {"read": "no", "edit": "no"},
+                "utmSource": {"read": "no", "edit": "no"},
+                "utmMedium": {"read": "no", "edit": "no"},
+                "utmCampaign": {"read": "no", "edit": "no"},
+                "consentVersion": {"read": "no", "edit": "no"},
+                "consentAt": {"read": "no", "edit": "no"},
+                "submittedAt": {"read": "no", "edit": "no"},
+                "externalId": {"read": "no", "edit": "no"},
+                "teams": {"read": "no", "edit": "no"},
+                "createdBy": {"read": "no", "edit": "no"},
+                "modifiedBy": {"read": "no", "edit": "no"}
+            }
         }
     },
     {

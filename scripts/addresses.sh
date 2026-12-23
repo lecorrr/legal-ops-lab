@@ -11,6 +11,8 @@ if [[ -z $port ]]; then
     exit 1
 fi
 
+editor="$(docker compose exec -T automation printenv N8N_EDITOR_BASE_URL)"
+
 # Browsers leave the standard port out.
 port=":$port"
 port="${port%:443}"
@@ -21,10 +23,13 @@ Website   https://www.fictio.test$port
           https://www.fictio.test$port/wp-admin/
 CRM       https://crm.fictio.test$port
 Mail      https://mail.fictio.test$port
-Outside   https://outside.fictio.test$port        the mail of everybody who is not the firm
+Outside   https://outside.fictio.test$port              the mail of everybody who is not the firm
+          https://outside.fictio.test$port/telegram/    their Telegram
+Flows     $editor                       n8n, opens only on this computer
 
 To look around, sign in to the website and the CRM as admin. The passwords are in
-secrets/site_admin_password and secrets/crm_admin_password.
+secrets/site_admin_password and secrets/crm_admin_password. n8n knows it@fictio.test, with the
+password in secrets/automation_password.
 
 The people in staff/people.toml start in their mailbox. The password is in the file of that name
 in secrets/mail/, such as secrets/mail/ostap, and invitations to the CRM and the website wait inside.

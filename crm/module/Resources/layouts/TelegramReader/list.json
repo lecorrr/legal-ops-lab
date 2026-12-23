@@ -1,0 +1,22 @@
+[
+    {
+        "name": "name",
+        "link": true
+    },
+    {
+        "name": "status",
+        "width": 15
+    },
+    {
+        "name": "agreedAt",
+        "width": 20
+    },
+    {
+        "name": "leftAt",
+        "width": 20
+    },
+    {
+        "name": "lastIssue",
+        "width": 20
+    }
+]

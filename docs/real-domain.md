@@ -63,6 +63,39 @@ a new password everywhere else.
 - Switch on the checks that `mail/Dockerfile` switches off. They need Redis and lists from the
   internet, and without them a real server drowns in spam.
 
+## The news by mail
+
+- Gmail and Yahoo want a signature, a DMARC record and a button to leave from everybody who sends them
+  thousands of letters a day. All three are there from the first one. Look at a letter in an address of
+  your own at Gmail: "Unsubscribe" has to appear next to the sender.
+- Begin with those who read you most, a few dozen letters a day, and let it grow over weeks. A new server
+  that sends 500 letters on its first day is a spammer to everybody.
+- Letters that a firm sends itself and its news share one good name. If the list grows beyond some
+  thousands, send the news from a name of its own, such as `news.example.com.ua`, or through a mailing
+  service. Then a bad day of the news does not stop the letters of the lawyers.
+- The links in old letters lead to the CRM as long as its mailings exist. Take them along when the CRM
+  moves.
+
+## A real bot
+
+1. Write `/newbot` to [@BotFather](https://t.me/BotFather) and put the token into
+   `secrets/telegram_token`.
+2. Add the bot to the group of the office and write `/start` there. The number of the group is
+   `chat.id` in the answer of `https://api.telegram.org/bot…/getUpdates`, a negative number.
+3. In `.env`:
+
+```
+TELEGRAM_API=https://api.telegram.org
+TELEGRAM_OFFICE_CHAT=-1001234567890
+TELEGRAM_BOT_URL=https://t.me/your_bot
+```
+
+4. `make up`. The stand-in goes on running and nobody talks to it.
+
+Everything works from a computer at home, because the lab asks Telegram and not the other way round.
+Whoever is in the group sees the number, the practice and the deadline of every request, so look who is
+in it when somebody leaves the firm. `make staff` does not know about Telegram.
+
 ## DMARC in three steps
 
 `p=reject` on the first day also refuses the forgotten accounting program. So:

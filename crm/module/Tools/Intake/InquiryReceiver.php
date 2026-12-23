@@ -26,6 +26,7 @@ class InquiryReceiver
 
         $inquiry->set([
             'practiceAreaId' => $area?->getId(),
+            'practiceAreaName' => $area?->get('name'),
             'conflictStatus' => $report->status,
             'conflictDetails' => $report->details,
             'responseDueAt' => $this->responseDeadline->after(DateTime::createNow(), $responseHours)->toString(),

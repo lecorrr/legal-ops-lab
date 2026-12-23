@@ -1,7 +1,8 @@
 {
     "fields": {
         "practiceArea": "Практика",
-        "language": "Мова"
+        "language": "Мова",
+        "newsConsent": "Текст згоди на новини"
     },
     "links": {
         "inquiries": "Звернення",

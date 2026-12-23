@@ -1,0 +1,90 @@
+{
+  "id": "failures",
+  "name": "When a flow fails",
+  "description": "Writes to the administrator which flow stopped, where and why, and about the same fault once an hour. The four others name this one in their settings.",
+  "nodes": [
+    {
+      "id": "a08c0fcd-6582-5546-9217-5853fa3cd602",
+      "name": "A flow has failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8f039f7d-e5a8-5f73-a2bc-8cb9ece68e01",
+      "name": "Once an hour",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.workflow.id }}, {{ $json.execution?.lastNodeExecuted }}, {{ [$json.execution?.error ?? $json.trigger?.error ?? {}].map(e => [e.message, e.description].filter(Boolean).join('. '))[0] }}, {{ $now.toFormat('yyyy-MM-dd HH') }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1289593f-e14d-5319-b048-3e5f56829aee",
+      "name": "Write to the administrator",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $env.ALERT_EMAIL }}",
+        "subject": "=Автоматизація зупинилася: {{ $json.workflow.name }}",
+        "emailFormat": "text",
+        "text": "=Потік «{{ $json.workflow.name }}» зупинився.\n\nДе: {{ $json.execution?.lastNodeExecuted ?? 'на початку' }}\nЧому: {{ [$json.execution?.error ?? $json.trigger?.error ?? {}].map(e => [e.message, e.description].filter(Boolean).join('. '))[0] }}\n\nПодробиці: {{ $json.execution?.url ?? $env.N8N_EDITOR_BASE_URL }}\nВідкривається на тому комп'ютері, де працює лабораторія. Що робити далі: docs/runbook.md",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "mail",
+          "name": "Mail"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "A flow has failed": {
+      "main": [
+        [
+          {
+            "node": "Once an hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Once an hour": {
+      "main": [
+        [
+          {
+            "node": "Write to the administrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}

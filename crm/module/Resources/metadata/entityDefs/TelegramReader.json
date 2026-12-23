@@ -1,0 +1,99 @@
+{
+    "fields": {
+        "name": {
+            "type": "varchar",
+            "maxLength": 100,
+            "required": true,
+            "readOnly": true
+        },
+        "chat": {
+            "type": "varchar",
+            "maxLength": 20,
+            "required": true,
+            "readOnly": true
+        },
+        "status": {
+            "type": "enum",
+            "options": [
+                "Reading",
+                "Left",
+                "Blocked"
+            ],
+            "default": "Reading",
+            "style": {
+                "Reading": "success",
+                "Left": "default",
+                "Blocked": "default"
+            },
+            "displayAsLabel": true,
+            "audited": true
+        },
+        "agreedAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "leftAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "lastIssue": {
+            "type": "link",
+            "readOnly": true
+        },
+        "createdAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "modifiedAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "createdBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        },
+        "modifiedBy": {
+            "type": "link",
+            "readOnly": true,
+            "view": "views/fields/user"
+        }
+    },
+    "links": {
+        "lastIssue": {
+            "type": "belongsTo",
+            "entity": "Campaign"
+        },
+        "createdBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "modifiedBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        }
+    },
+    "collection": {
+        "orderBy": "agreedAt",
+        "order": "desc",
+        "textFilterFields": [
+            "name"
+        ]
+    },
+    "indexes": {
+        "chat": {
+            "type": "unique",
+            "columns": [
+                "chat",
+                "deleteId"
+            ]
+        },
+        "statusLastIssue": {
+            "columns": [
+                "status",
+                "lastIssueId"
+            ]
+        }
+    },
+    "deleteId": true
+}

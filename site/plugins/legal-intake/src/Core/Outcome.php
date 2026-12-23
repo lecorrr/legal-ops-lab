@@ -15,6 +15,9 @@ enum Outcome: string
     /** The CRM read the request and does not take it. Sending it again changes nothing. */
     case Refused = 'refused';
 
+    /** A link from a letter that has run out, about which nobody can do anything. */
+    case Gone = 'gone';
+
     public static function fromHttpStatus(int $status): self
     {
         return match (true) {

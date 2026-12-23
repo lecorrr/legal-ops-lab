@@ -1,0 +1,626 @@
+{
+  "id": "telegram-readers",
+  "name": "Readers in Telegram",
+  "description": "What people write to the bot: who wants the news, who has had enough. Everything else gets the address of the website, and nothing of it is kept, not even when the flow fails.",
+  "nodes": [
+    {
+      "id": "11016a6d-b2d4-5d5f-8289-a0e349dd10cb",
+      "name": "Somebody writes",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "telegram",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {
+          "responseData": "ok"
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "telegram-updates",
+          "name": "Messages to the bot"
+        }
+      },
+      "webhookId": "telegram"
+    },
+    {
+      "id": "53bb420d-65b1-5322-b2a5-6a3b4ed00720",
+      "name": "Who and what",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "chat",
+              "type": "object",
+              "value": "={{ ($json.body.message ?? $json.body.callback_query?.message ?? $json.body.my_chat_member ?? {}).chat ?? {} }}"
+            },
+            {
+              "id": "2",
+              "name": "what",
+              "type": "string",
+              "value": "={{ $json.body.callback_query?.data ?? $json.body.my_chat_member?.new_chat_member.status ?? $json.body.message?.text ?? '' }}"
+            },
+            {
+              "id": "3",
+              "name": "button",
+              "type": "string",
+              "value": "={{ $json.body.callback_query?.id ?? '' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e536f097-da1d-5917-8c18-ad8f8b0cbaab",
+      "name": "Only private chats",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adb9aae4-5cf1-5f72-8028-a7aefd4f835c",
+              "leftValue": "={{ $json.chat.type ?? '' }}",
+              "rightValue": "private",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9d43b11e-3cb8-5ae7-83e5-0f0adf098a76",
+      "name": "Was it a button?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1e88c3f-8942-5e7b-a982-eaeee9fb4632",
+              "leftValue": "={{ $json.button }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "288fd33c-0177-5473-a4d4-73cf3070ad3c",
+      "name": "Let the button go",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        -200
+      ],
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $json.button }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b1b27a51-feb3-56e9-84a5-593fa1a8acb0",
+      "name": "What do they want?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        100
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bee8527b-d83f-50d9-b88d-42028a49287a",
+                    "leftValue": "={{ $json.what }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "begin"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3ab153e7-a48b-5742-b5db-47bb1d9c7f49",
+                    "leftValue": "={{ $json.what }}",
+                    "rightValue": "news:yes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "agree"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "58e200ab-dddf-5ec6-bba2-0e74318704ce",
+                    "leftValue": "={{ $json.what }}",
+                    "rightValue": "news:stop",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "0bfe0024-dbac-55fc-9ce4-96d8fd25021e",
+                    "leftValue": "={{ $json.what }}",
+                    "rightValue": "/stop",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "leave"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a7003c89-6fd6-5582-8cc4-73d4782796aa",
+                    "leftValue": "={{ $json.what }}",
+                    "rightValue": "kicked",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "have blocked the bot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4fa86e51-a965-5a3e-b254-de4c87d30d9d",
+                    "leftValue": "={{ $json.what }}",
+                    "rightValue": "member",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "are back"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "something else"
+        }
+      }
+    },
+    {
+      "id": "cfc12f05-2a2b-5950-868f-4a71c94e3f8c",
+      "name": "Ask for consent",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        -100
+      ],
+      "parameters": {
+        "chatId": "={{ $('Who and what').item.json.chat.id }}",
+        "text": "=Вітаємо! Це бот юридичної фірми Fictio.\n\nРаз на місяць надсилаємо короткі новини права для бізнесу. Для цього збережемо номер цього чату й ваше ім’я з Telegram, більше нічого.\n\nЯк ми поводимося з даними: {{ $env.WEBSITE_URL }}/privacy/",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Так, надсилайте новини",
+                    "additionalFields": {
+                      "callback_data": "news:yes"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "8fce8b32-abef-52dc-9baf-296969f8ff29",
+      "name": "Add the reader",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CRM_URL }}/api/v1/News/telegram/readers",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { chat: String($json.chat.id), name: $json.chat.first_name } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "crm",
+          "name": "CRM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "c9cfc074-e7b9-5bc1-a203-0c1340066c14",
+      "name": "Say that it is done",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        60
+      ],
+      "parameters": {
+        "chatId": "={{ $('Who and what').item.json.chat.id }}",
+        "text": "Готово, ви підписані. Новини надійдуть із наступним випуском.\n\nВідписатися можна будь-коли: кнопкою під новиною або командою /stop.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "dba215bd-93ad-5ed0-91fc-ceaa690f03d1",
+      "name": "Let the reader go",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        220
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $env.CRM_URL }}/api/v1/News/telegram/readers/{{ $json.chat.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "crm",
+          "name": "CRM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "d58ef412-e4c0-5b4f-bb32-f934f7398b06",
+      "name": "Say goodbye",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        220
+      ],
+      "parameters": {
+        "chatId": "={{ $('Who and what').item.json.chat.id }}",
+        "text": "Ви відписалися. Більше новин не надсилатимемо.\n\nЯкщо передумаєте, напишіть /start.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "51991b54-34de-565a-9049-e44971f6d32e",
+      "name": "Note the block",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        380
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $env.CRM_URL }}/api/v1/News/telegram/readers/{{ $json.chat.id }}?blocked",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "crm",
+          "name": "CRM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "b48a707b-d2d2-5662-8553-ff5d0b993ca6",
+      "name": "Show the way to a lawyer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        540
+      ],
+      "parameters": {
+        "chatId": "={{ $('Who and what').item.json.chat.id }}",
+        "text": "=Цей бот лише надсилає новини, повідомлень тут ніхто не читає. Щоб запитати юриста, надішліть звернення на сайті: {{ $env.WEBSITE_URL }}/#intake-request\n\nБудь ласка, не пишіть сюди подробиць справи.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Somebody writes": {
+      "main": [
+        [
+          {
+            "node": "Who and what",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who and what": {
+      "main": [
+        [
+          {
+            "node": "Only private chats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only private chats": {
+      "main": [
+        [
+          {
+            "node": "Was it a button?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "What do they want?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it a button?": {
+      "main": [
+        [
+          {
+            "node": "Let the button go",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What do they want?": {
+      "main": [
+        [
+          {
+            "node": "Ask for consent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add the reader",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Let the reader go",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note the block",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Show the way to a lawyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add the reader": {
+      "main": [
+        [
+          {
+            "node": "Say that it is done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Let the reader go": {
+      "main": [
+        [
+          {
+            "node": "Say goodbye",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "failures",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}

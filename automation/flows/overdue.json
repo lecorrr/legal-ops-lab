@@ -1,0 +1,186 @@
+{
+  "id": "overdue",
+  "name": "Overdue inquiries",
+  "description": "Every minute asks the CRM which inquiries nobody has answered in time, and tells the office about each of them once.",
+  "nodes": [
+    {
+      "id": "76b3ee11-ca7f-5bfb-b680-a2749dbd269f",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 60
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dfa03cb8-3c96-57a4-873b-0f6ce98a3ceb",
+      "name": "Ask the CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CRM_URL }}/api/v1/Inquiry",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "primaryFilter",
+              "value": "overdue"
+            },
+            {
+              "name": "select",
+              "value": "number,practiceAreaName,assignedUserName,responseDueAt"
+            },
+            {
+              "name": "orderBy",
+              "value": "responseDueAt"
+            },
+            {
+              "name": "maxSize",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "crm",
+          "name": "CRM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "45b941dc-fa46-51bc-b788-7ed5b076a420",
+      "name": "One by one",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "list",
+        "options": {}
+      }
+    },
+    {
+      "id": "2b69260b-10c6-548c-92ee-5f30f4a08442",
+      "name": "Only what is new",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f432c28f-c78e-5fd9-9982-09e26ac831de",
+      "name": "Tell the office",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_OFFICE_CHAT }}",
+        "text": "=<b>Без відповіді в строк: {{ $json.number }}</b>\n{{ ($json.practiceAreaName ?? 'Практику не вказано').replaceAll('&', '&amp;').replaceAll('<', '&lt;') }}\nВідповідає {{ ($json.assignedUserName ?? 'поки ніхто').replaceAll('&', '&amp;').replaceAll('<', '&lt;') }}, до {{ DateTime.fromSQL($json.responseDueAt, { zone: 'utc' }).setZone('Europe/Kyiv').toFormat('dd.MM, HH:mm') }}\n{{ $env.CRM_URL }}/#Inquiry/view/{{ $json.id }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Ask the CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the CRM": {
+      "main": [
+        [
+          {
+            "node": "One by one",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One by one": {
+      "main": [
+        [
+          {
+            "node": "Only what is new",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only what is new": {
+      "main": [
+        [
+          {
+            "node": "Tell the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "failures",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}

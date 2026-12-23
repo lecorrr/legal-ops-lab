@@ -16,12 +16,16 @@ final class ContentCommand
     /** What was created once. It belongs to the editors, who may also have deleted it. */
     private const SEEDED_OPTION = 'fictio_seeded_content';
 
+    /** On every page: hashes of the file it was made of, and of the page as it was then. */
+    private const SOURCE = '_fictio_source';
+
     /** The language prefix is the first folder; a file's path is its address on the site. */
     private const TYPES = ['pages' => 'page', 'articles' => 'post', 'menus' => 'wp_navigation'];
 
     /**
-     * Creates the pages that this site has not had yet. The others belong to the editors: what
-     * they changed or deleted stays that way, unless --overwrite is given.
+     * Creates the pages that this site has not had yet, and brings the news of the repository to
+     * those that nobody has edited. The others belong to the editors: what they changed or deleted
+     * stays that way, unless --overwrite is given.
      *
      * ## OPTIONS
      *
@@ -39,9 +43,7 @@ final class ContentCommand
         foreach (self::TYPES as $folder => $type) {
             foreach ($this->files($folder) as $path => $file) {
                 $isNew = !in_array("$folder/$path", $seeded, true);
-                $result = $isNew || isset($options['overwrite'])
-                    ? $this->save($type, $path, ContentFile::read($file), isset($options['overwrite']))
-                    : 'kept';
+                $result = $this->bringIn($type, $path, $file, $isNew, isset($options['overwrite']));
                 $counts[$result]++;
                 $seeded[] = "$folder/$path";
             }
@@ -71,16 +73,43 @@ final class ContentCommand
     }
 
     /** @return 'created'|'updated'|'kept' */
-    private function save(string $type, string $path, ContentFile $file, bool $isOverwriting): string
+    private function bringIn(string $type, string $path, string $file, bool $isNew, bool $isOverwriting): string
     {
-        $existing = get_page_by_path($type === 'post' ? basename($path) : $path, OBJECT, $type);
+        $page = get_page_by_path($type === 'post' ? basename($path) : $path, OBJECT, $type);
+        $source = (string) md5_file($file);
+        $isWanted = $page instanceof WP_Post ? !$isNew && self::isOutdated($page, $source) : $isNew;
 
-        if ($existing !== null && !$isOverwriting) {
+        if (!$isWanted && !$isOverwriting) {
             return 'kept';
         }
 
+        $saved = $this->save($type, $path, ContentFile::read($file), $page->ID ?? 0);
+        update_post_meta($saved->ID, self::SOURCE, [$source, self::fingerprint($saved)]);
+
+        return $page === null ? 'created' : 'updated';
+    }
+
+    /** The file has changed since, and the page has not. */
+    private static function isOutdated(WP_Post $page, string $source): bool
+    {
+        $before = get_post_meta($page->ID, self::SOURCE, true);
+
+        // Pages from before version 0.4 have no mark. They are as they were if nobody saved them again.
+        return is_array($before)
+            ? $before[0] !== $source && $before[1] === self::fingerprint($page)
+            : $page->post_modified_gmt === $page->post_date_gmt;
+    }
+
+    private static function fingerprint(WP_Post $page): string
+    {
+        return md5("{$page->post_title}\n{$page->post_excerpt}\n{$page->post_content}");
+    }
+
+    /** @param int $id Of the page that is replaced, or 0. */
+    private function save(string $type, string $path, ContentFile $file, int $id): WP_Post
+    {
         $data = [
-            'ID' => $existing->ID ?? 0,
+            'ID' => $id,
             'post_type' => $type,
             'post_status' => 'publish',
             'post_name' => basename($path),
@@ -103,7 +132,9 @@ final class ContentCommand
             WP_CLI::error("$path: " . $id->get_error_message());
         }
 
-        return $existing === null ? 'created' : 'updated';
+        $page = get_post($id);
+
+        return $page instanceof WP_Post ? $page : WP_CLI::error("$path: the page was not saved");
     }
 
     private function parentId(string $path): int

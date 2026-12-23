@@ -51,6 +51,12 @@ role = "intake-manager"
 practices = ["personal-data"]
 """
 
+OTHER_ROLE = """
+[roles.lawyer-who-writes]
+crm = "Lawyer"
+site = "editor"
+"""
+
 # "Колеги/nova", where her successor reads what she had.
 OLD_MAILBOX = '"&BBoEPgQ7BDUEMwQ4-/nova"'
 
@@ -220,6 +226,18 @@ def test_a_second_step_that_was_switched_off_comes_back(nova: Colleague) -> None
     codes = Codes(nova.login, "в CRM")
     assert ask_the_crm(nova.login, nova.crm_password).status_code == 401
     assert codes.next()
+
+
+def test_another_role_counts_at_once(nova: Colleague) -> None:
+    http = sign_in_to_the_crm(nova.login, nova.crm_password)
+    assert http.get("/Campaign").status_code == 200
+    changed = NOVA.replace("intake-manager", "lawyer-who-writes") + OTHER_ROLE
+    try:
+        staff("apply", "--yes", people=write_list(nova.people.with_name("role.toml"), changed))
+        assert http.get("/Campaign").status_code == 403
+    finally:
+        staff("apply", "--yes", people=nova.people)
+    assert http.get("/Campaign").status_code == 200
 
 
 def test_a_stranger_is_found_and_only_a_person_closes_the_account(

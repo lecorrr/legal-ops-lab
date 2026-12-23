@@ -36,6 +36,15 @@ https://fictio.test:{$HTTPS_PORT} {
 
 https://www.fictio.test:{$HTTPS_PORT} {
 	import lab
+
+	# The button "Unsubscribe" of Gmail and others. They call the CRM's address from the letter
+	# themselves, and nobody else gets to the CRM by this name.
+	@unsubscribe {
+		method POST
+		path_regexp ^/api/v1/Campaign/unsubscribe/[0-9a-z]+$
+	}
+	reverse_proxy @unsubscribe crm:80
+
 	reverse_proxy site:80
 }
 
@@ -51,5 +60,11 @@ https://mail.fictio.test:{$HTTPS_PORT} {
 
 https://outside.fictio.test:{$HTTPS_PORT} {
 	import lab
+	redir /telegram /telegram/
+	handle_path /telegram/* {
+		reverse_proxy telegram:8081 {
+			header_up X-Forwarded-Prefix /telegram
+		}
+	}
 	reverse_proxy outside:8025
 }

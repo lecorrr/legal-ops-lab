@@ -73,6 +73,9 @@ declare(strict_types=1);
     define('LEGAL_INTAKE_API_SECRET', $secret('website_api_secret'));
     define('LEGAL_INTAKE_CA_FILE', FICTIO_CA_FILE);
     define('LEGAL_INTAKE_ALERT_EMAIL', $variable('SITE_ALERT_EMAIL'));
+    define('LEGAL_INTAKE_NEWS_KEY', $secret('news_key'));
+    define('LEGAL_INTAKE_NEWS_PAGE', '/pidpyska/');
+    define('LEGAL_INTAKE_TELEGRAM_URL', $variable('TELEGRAM_BOT_URL'));
 })();
 
 $table_prefix = 'wp_';

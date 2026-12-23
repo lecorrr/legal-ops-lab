@@ -11,6 +11,11 @@
                 "en"
             ],
             "default": ""
+        },
+        "newsConsent": {
+            "type": "varchar",
+            "maxLength": 40,
+            "readOnly": true
         }
     },
     "links": {

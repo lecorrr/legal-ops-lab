@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LegalOpsLab\Tests\Intake;
 
+use LegalIntake\Core\CrmCall;
 use LegalIntake\Core\CrmSignature;
 use LegalIntake\Core\Outcome;
 use LegalIntake\Core\RetrySchedule;
@@ -16,7 +17,37 @@ final class DeliveryRulesTest extends TestCase
     /** @dataProvider answers */
     public function testReadsTheAnswerOfTheCrm(int $status, Outcome $expected): void
     {
-        self::assertSame($expected, Outcome::fromHttpStatus($status));
+        self::assertSame($expected, CrmCall::for('request', ['name' => 'Олена'], 'key')->outcome($status));
+    }
+
+    /** @dataProvider calls */
+    public function testAsksTheCrmForWhatTheVisitorWanted(string $kind, string $method, string $path, array $data): void
+    {
+        $payload = $data === [] ? ['id' => '0123456789abcdef0'] : $data;
+        $call = CrmCall::for($kind, $payload, 'the-key');
+
+        self::assertSame([$method, $path, $data], [$call->method, $call->path, $call->data]);
+        self::assertSame($path === 'Inquiry', $call->isSigned);
+    }
+
+    public function calls(): iterable
+    {
+        yield ['request', 'POST', 'Inquiry', ['name' => 'Олена']];
+        yield ['callback', 'POST', 'Inquiry', ['phone' => '+380671234567']];
+        yield ['news', 'POST', 'LeadCapture/the-key', ['emailAddress' => 'olena@example.com']];
+        yield ['confirm', 'POST', 'News/confirm/0123456789abcdef0', []];
+        yield ['leave', 'POST', 'Campaign/unsubscribe/0123456789abcdef0', []];
+        yield ['return', 'DELETE', 'Campaign/unsubscribe/0123456789abcdef0', []];
+    }
+
+    public function testALinkThatHasRunOutIsNotAFaultOfTheCrm(): void
+    {
+        $link = CrmCall::for('leave', ['id' => '0123456789abcdef0'], '');
+
+        self::assertSame(Outcome::Gone, $link->outcome(404));
+        self::assertSame(Outcome::Gone, $link->outcome(410));
+        self::assertSame(Outcome::Delivered, $link->outcome(200));
+        self::assertSame(Outcome::Retry, $link->outcome(503));
     }
 
     public function answers(): iterable
@@ -26,6 +57,7 @@ final class DeliveryRulesTest extends TestCase
         yield 'a field is wrong' => [400, Outcome::Refused];
         yield 'the key is wrong' => [401, Outcome::Retry];
         yield 'the role is wrong' => [403, Outcome::Retry];
+        yield 'the module is missing' => [404, Outcome::Retry];
         yield 'too many requests' => [429, Outcome::Retry];
         yield 'an error in the CRM' => [500, Outcome::Retry];
         yield 'the CRM is restarting' => [502, Outcome::Retry];

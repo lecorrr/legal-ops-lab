@@ -62,7 +62,7 @@ def secret(name: str) -> str:
 
 def mail_password(account: str) -> str:
     """The password of a mailbox, or of a program that only sends."""
-    if account in {"site", "crm"}:
+    if account in {"site", "crm", "news", "automation"}:
         return secret(f"{account}_mail_password")
     return (Path(os.environ["MAIL_PASSWORDS"]) / account).read_text().strip()
 
@@ -105,7 +105,8 @@ def compose(*arguments: str) -> str:
         ["docker", "compose", *arguments], cwd=ROOT, capture_output=True, text=True, check=False
     )
     if result.returncode != 0:
-        raise RuntimeError(f"docker compose {' '.join(arguments)}: {result.stderr[-2000:]}")
+        said = result.stdout[-1000:] + result.stderr[-2000:]
+        raise RuntimeError(f"docker compose {' '.join(arguments)}: {said}")
     return result.stdout
 
 
@@ -113,14 +114,24 @@ def wp(*arguments: str) -> str:
     return compose("exec", "-T", "site", "wp", *arguments)
 
 
+def run_job(name: str) -> None:
+    """Runs a scheduled job of the CRM now, and not when its turn comes."""
+    compose("exec", "-T", "--user", "www-data", "crm", "bin/command", "run-job", name)
+
+
+def ask_the_crm(sql: str) -> str:
+    """For what nobody may do in the CRM itself, such as move a deadline."""
+    script = """
+        export MYSQL_PWD="$(cat /run/secrets/db_root_password)"
+        mariadb --user=root --skip-column-names crm --execute "$1"
+    """
+    return compose("exec", "-T", "db", "sh", "-c", script, "sh", sql)
+
+
 def forget_failures() -> None:
     """Empties the counters that stop floods and guessing. All tests come from one address."""
     wp("transient", "delete", "--all")
-    script = """
-        export MYSQL_PWD="$(cat /run/secrets/db_root_password)"
-        mariadb --user=root crm --execute 'DELETE FROM auth_log_record'
-    """
-    compose("exec", "-T", "db", "sh", "-c", script)
+    ask_the_crm("DELETE FROM auth_log_record")
 
 
 def submissions(sql: str) -> list[dict[str, str]]:
@@ -256,6 +267,13 @@ class Crm:
         response.raise_for_status()
         records: list[dict[str, Any]] = response.json()["list"]
         return records
+
+    def add(self, entity: str, **fields: Any) -> str:
+        """Creates a record and returns its id."""
+        response = self.http.post(f"/{entity}", json=fields)
+        response.raise_for_status()
+        record_id: str = response.json()["id"]
+        return record_id
 
     def inquiry_of(self, email: str) -> dict[str, Any]:
         found = wait_for(lambda: self.find("Inquiry", email=email), f"the inquiry of {email}")

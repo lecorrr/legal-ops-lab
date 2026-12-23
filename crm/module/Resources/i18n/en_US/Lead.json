@@ -1,7 +1,8 @@
 {
     "fields": {
         "practiceArea": "Practice Area",
-        "language": "Language"
+        "language": "Language",
+        "newsConsent": "Consent Text for the News"
     },
     "links": {
         "inquiries": "Inquiries",

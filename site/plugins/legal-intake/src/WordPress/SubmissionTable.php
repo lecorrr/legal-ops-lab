@@ -193,6 +193,19 @@ final readonly class SubmissionTable
         return $this->rows("SELECT * FROM {$this->name} WHERE email_fingerprint = %s", [$emailFingerprint]);
     }
 
+    /** @return int How many times this address was put into this form lately. */
+    public function countLately(string $form, string $emailFingerprint, int $seconds): int
+    {
+        $sql = "SELECT COUNT(*) FROM {$this->name} WHERE email_fingerprint = %s AND form = %s AND created_at > %s";
+
+        return $this->value($sql, [$emailFingerprint, $form, self::time(-$seconds)]);
+    }
+
+    public function delete(string $id): void
+    {
+        $this->execute("DELETE FROM {$this->name} WHERE id = %s", [$id]);
+    }
+
     public function deleteByEmail(string $emailFingerprint): int
     {
         return $this->execute("DELETE FROM {$this->name} WHERE email_fingerprint = %s", [$emailFingerprint]);

@@ -26,7 +26,7 @@ def pages() -> dict[str, Page]:
 
 def test_the_sitemap_lists_both_languages(pages: dict[str, Page]) -> None:
     english = [url for url in pages if url.startswith(f"{SITE}/en/")]
-    assert len(pages) == 20
+    assert len(pages) == 21
     assert len(english) == 10
 
 
@@ -50,7 +50,11 @@ def test_every_page_is_in_the_language_of_its_address(pages: dict[str, Page]) ->
 
 
 def test_translations_point_at_each_other(pages: dict[str, Page]) -> None:
+    # The news are written in Ukrainian only.
+    assert pages[f"{SITE}/pidpyska/"].alternates == {}
     for url, page in pages.items():
+        if url == f"{SITE}/pidpyska/":
+            continue
         assert set(page.alternates) == {"uk", "en", "x-default"}, url
         assert url in page.alternates.values(), url
         for language in ("uk", "en"):

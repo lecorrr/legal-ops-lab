@@ -18,12 +18,12 @@ site = "editor"
 [people.taras]
 name = "Тарас Ліщина"
 role = "administrator"
-addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm"]
+addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm", "automation"]
 
 [people.marta]
 name = "Марта Гнатюк"
 role = "intake-manager"
-addresses = ["office"]
+addresses = ["office", "news"]
 practices = ["other"]
 
 [people.ostap]
