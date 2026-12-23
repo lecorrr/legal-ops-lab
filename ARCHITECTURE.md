@@ -161,7 +161,7 @@ addresses in their hosts file, because they use the DNS of the internet for ever
 **Certificates come over ACME, from an authority of the lab.** Let's Encrypt cannot look into a lab.
 The protocol is the same, and so is the lifetime of the short-lived certificates, 160 hours.
 Whatever breaks the renewal breaks it here first. Servers renew at half-time, so there are three
-days for a repair.
+days for a repair. They go on running meanwhile, and open connections stay open.
 
 **One list decides who has an account.** Accounts made by hand in three admin areas are opened in one
 and forgotten in another, and nobody can say on a Friday evening what a colleague who left can still

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 (2026-12-23)
+
+The mail server renews its certificate without throwing anybody out.
+
+- Every renewal, about twice a week, ended all open mailboxes six seconds later. Mail programs sign
+  in again by themselves, so it was easy to miss. The connections stay open now, and when somebody
+  leaves, those from before a renewal are ended like all others.
+- Whoever signs in at the very moment of a renewal still loses the connection, and the mail program
+  tries again. The end-to-end tests do so too. Before, `make test` failed when that happened.
+
 ## 0.3.0 (2026-12-23)
 
 Staff access: one list of people opens and closes their accounts.

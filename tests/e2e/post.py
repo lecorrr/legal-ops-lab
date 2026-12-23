@@ -7,8 +7,10 @@ import smtplib
 import socket
 import ssl
 import subprocess
+import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from email.message import EmailMessage
 from email.parser import BytesParser
 from email.utils import formatdate
@@ -94,12 +96,34 @@ def refusal(send: Callable[[], object]) -> str:
 class Mailbox:
     """A mailbox as its owner's mail program sees it."""
 
-    def __init__(self, account: str) -> None:
-        self.user, self.password = f"{account}@fictio.test", mail_password(account)
+    def __init__(self, account: str, password: str = "") -> None:
+        self.user, self.password = f"{account}@fictio.test", password or mail_password(account)
+
+    def _sign_in(self) -> imaplib.IMAP4_SSL:
+        imap = imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30)
+        try:
+            imap.login(self.user, self.password)
+        except imaplib.IMAP4.error:
+            imap.shutdown()
+            raise
+        return imap
+
+    @contextmanager
+    def open(self) -> Iterator[imaplib.IMAP4_SSL]:
+        try:
+            imap = self._sign_in()
+        except (imaplib.IMAP4.abort, ConnectionError):
+            # The server hangs up on whoever is signing in at the moment when it takes a new
+            # certificate. Mail programs try again.
+            time.sleep(1)
+            imap = self._sign_in()
+        try:
+            yield imap
+        finally:
+            imap.shutdown()
 
     def messages(self, folder: str = "INBOX") -> list[EmailMessage]:
-        with imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30) as imap:
-            imap.login(self.user, self.password)
+        with self.open() as imap:
             imap.select(folder, readonly=True)
             numbers = imap.search(None, "ALL")[1][0].split()
             parts = imap.fetch(b",".join(numbers).decode(), "(RFC822)")[1] if numbers else []

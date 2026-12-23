@@ -2,6 +2,7 @@
 
 import imaplib
 import smtplib
+import time
 from collections.abc import Callable
 from email import message_from_bytes, policy
 
@@ -11,7 +12,6 @@ import pytest
 from lab import compose, mail_password
 from post import (
     CLIENT,
-    IMAP,
     SMTP,
     Mailbox,
     arrived_outside,
@@ -147,10 +147,18 @@ def test_sending_needs_a_password() -> None:
 @pytest.mark.parametrize("account", ["site", "crm"])
 def test_programs_that_send_mail_cannot_read_any(account: str) -> None:
     with (
-        imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30) as imap,
         pytest.raises(imaplib.IMAP4.error, match="AUTHENTICATIONFAILED"),
+        Mailbox(account).open(),
     ):
-        imap.login(f"{account}@fictio.test", mail_password(account))
+        pass
+
+
+def test_an_open_mailbox_stays_open_when_the_server_takes_a_new_certificate() -> None:
+    with Mailbox("ostap").open() as imap:
+        compose("exec", "-T", "mailboxes", "doveadm", "reload")
+        # Dovecot would give the old connections five seconds to end by themselves.
+        time.sleep(8)
+        assert imap.noop()[0] == "OK"
 
 
 def with_attachment(name: str) -> tuple[str, Callable[[str], bool]]:

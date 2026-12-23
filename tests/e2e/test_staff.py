@@ -14,10 +14,21 @@ from pathlib import Path
 import httpx
 import pytest
 
-from lab import CRM, ROOT, Crm, Site, WebsiteKey, client, mail_password, staff, wait_for, wp
+from lab import (
+    CRM,
+    ROOT,
+    Crm,
+    Site,
+    WebsiteKey,
+    client,
+    compose,
+    mail_password,
+    staff,
+    wait_for,
+    wp,
+)
 from post import (
     CLIENT,
-    IMAP,
     SMTP,
     Codes,
     Mailbox,
@@ -242,10 +253,10 @@ def test_after_a_lost_password_nothing_old_works(nova: Colleague) -> None:
     assert "_two_factor_" not in wp("user", "meta", "list", nova.login)
 
     with (
-        imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30) as imap,
         pytest.raises(imaplib.IMAP4.error, match="AUTHENTICATIONFAILED"),
+        Mailbox("nova", old).open(),
     ):
-        imap.login("nova@fictio.test", old)
+        pass
     assert crm_session.get("/Inquiry").status_code == 401
     assert ask_the_crm(nova.login, nova.crm_password).headers.get("X-Status-Reason") is None
     assert "/wp-login.php" in site_session.http.get("/wp-admin/").headers["location"]
@@ -288,10 +299,13 @@ def test_whoever_leaves_is_out_at_once_and_a_colleague_takes_over(
     crm_session = sign_in_to_the_crm(nova.login, nova.crm_password)
     site_session = Site()
     sign_in_to_the_site(site_session, nova.login, nova.site_password)
-    imap = imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30)
-    with smtplib.SMTP_SSL(SMTP, 465, context=tls(), timeout=30) as smtp:
-        for session in (imap, smtp):
-            session.login("nova@fictio.test", mail_password("nova"))
+    with (
+        Mailbox("nova").open() as imap,
+        smtplib.SMTP_SSL(SMTP, 465, context=tls(), timeout=30) as smtp,
+    ):
+        smtp.login("nova@fictio.test", mail_password("nova"))
+        # A new certificate leaves the open sessions alone. This one has to end all the same.
+        compose("exec", "-T", "mailboxes", "doveadm", "reload")
 
         people = without(nova)
         assert "marta gets the mailbox" in staff("apply", "--yes", people=people)
@@ -299,9 +313,8 @@ def test_whoever_leaves_is_out_at_once_and_a_colleague_takes_over(
         assert "This account is closed" in refusal(
             lambda: smtp.send_message(letter("nova@fictio.test", CLIENT))
         )
-    with pytest.raises(imaplib.IMAP4.abort):
-        imap.noop()
-    imap.shutdown()
+        with pytest.raises(imaplib.IMAP4.abort):
+            imap.noop()
     assert crm_session.get("/Inquiry").status_code == 401
     assert "/wp-login.php" in site_session.http.get("/wp-admin/").headers["location"]
     assert staff("plan", people=people) == AS_LISTED
@@ -320,8 +333,7 @@ def test_whoever_leaves_is_out_at_once_and_a_colleague_takes_over(
         == wp("user", "get", "marta", "--field=ID").strip()
     )
 
-    with imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30) as imap:
-        imap.login("marta@fictio.test", mail_password("marta"))
+    with marta.open() as imap:
         status, [reason] = imap.append(OLD_MAILBOX, "", "", b"Subject: x\r\n\r\nx")
         assert (status, b"Permission denied" in reason) == ("NO", True)
 
