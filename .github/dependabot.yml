@@ -25,7 +25,7 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: uv
-    directory: /tests/e2e
+    directory: /
     schedule:
       interval: weekly
     cooldown:

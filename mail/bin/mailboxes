@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Nobody has a mailbox until "make staff" says who.
+touch /srv/accounts/list /srv/mail/.passwords
 accounts passwords
 exec with-certificate imap.fictio.test "doveadm reload" dovecot -F

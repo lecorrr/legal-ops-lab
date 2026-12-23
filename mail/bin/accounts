@@ -1,54 +1,172 @@
 #!/usr/bin/env bash
-# Turns the list of accounts into what Postfix and Dovecot read.
-#   accounts addresses   the mailboxes, the other addresses, and who may write from which
-#   accounts passwords   who may sign in to read mail, and who to send it
+# Who has a mailbox. The list comes from staff/people.toml ("make staff") and has a line for each
+# mailbox, with the other addresses that lead to it:
+#     marta office
+# Whoever has an address may also write from it, and reads the old mailbox of that name, if there
+# was one.
+#
+# Where the mailboxes are:
+#   accounts list            the list, a line with ---, and when each of them was last signed in
+#   accounts install         replaces the list with the one from the standard input
+#   accounts password NAME   sets the password from the standard input, and ends open sessions
+#   accounts passwords       writes down for Dovecot who may sign in
+# Where Postfix is:
+#   accounts addresses       writes down which addresses there are and who writes from which
 set -euo pipefail
 umask 077
 
-install --directory --mode=755 /run/accounts
-cd /run/accounts
+LIST=/srv/accounts/list
+HASHES=/srv/mail/.passwords
+DOMAIN=fictio.test
 
-entries() {
-    grep -vE '^[[:space:]]*(#|$)' /etc/mail-accounts
+programs() {
+    grep -vE '^[[:space:]]*(#|$)' /etc/mail-programs
 }
 
-addresses() {
-    : | tee mailboxes aliases senders > /dev/null
-    chmod 644 mailboxes aliases senders
+people() {
+    awk '{ print $1 }' "$1"
+}
 
-    while read -r kind name others; do
-        writes_from=("$name")
+# Replaces a file at once, because Dovecot and Postfix may be reading it at this moment.
+replace() {
+    local file=$1 mode=$2 owner=$3
+    cat > "$file.new"
+    chmod "$mode" "$file.new"
+    chown "$owner" "$file.new"
+    mv "$file.new" "$file"
+}
 
-        if [[ $kind == mailbox ]]; then
-            echo "$name@fictio.test exists" >> mailboxes
+list() {
+    cat "$LIST"
+    echo ---
+    find /srv/mail -mindepth 2 -maxdepth 2 -name last-sign-in -printf '%P %Ts\n' \
+        | sed 's|/last-sign-in||'
+}
 
-            for other in $others; do
-                echo "$other@fictio.test $name@fictio.test" >> aliases
-                writes_from+=("$other")
-            done
-        fi
+# Nothing where something has to be is a fault on the way here, and not a wish to close everything.
+is_not_empty() {
+    if ! grep -q '[^[:space:]]' "$1"; then
+        echo "accounts: got nothing on the standard input" >&2
+        exit 1
+    fi
+}
 
-        printf "%s@fictio.test $name@fictio.test\n" "${writes_from[@]}" >> senders.all
-    done < <(entries)
+# The new list counts only when the old mailboxes are handed over. If that fails, "make staff" still
+# sees the difference and begins again.
+install_list() {
+    local gone name
 
-    # An address that several people write from is one line with all of them.
-    awk '{ who[$1] = who[$1] " " $2 } END { for (address in who) print address who[address] }' \
-        senders.all | sort > senders
-    rm senders.all
+    replace "$LIST.new" 644 root
+    is_not_empty "$LIST.new"
+    hand_over "$LIST.new"
+    gone="$(comm -23 <(people "$LIST" | sort) <(people "$LIST.new" | sort))"
+    mv "$LIST.new" "$LIST"
+    passwords
+
+    for name in $gone; do
+        without_password_of "$name" | replace "$HASHES" 600 root
+        end_sessions "$name"
+    done
+}
+
+set_password() {
+    local password hash
+    password="$(cat)"
+    is_not_empty <(echo "$password")
+    hash="$(openssl passwd -6 -stdin <<< "$password")"
+    { without_password_of "$1"; echo "$1:{SHA512-CRYPT}$hash"; } | replace "$HASHES" 600 root
+    passwords
+    end_sessions "$1"
+}
+
+without_password_of() {
+    grep -v "^$1:" "$HASHES" || true
 }
 
 passwords() {
-    : | tee imap smtp > /dev/null
-    chown dovecot imap smtp
+    install --directory --mode=755 /run/accounts
 
-    while read -r kind name _; do
-        line="$name@fictio.test:{SHA512-CRYPT}$(openssl passwd -6 -stdin < "/run/mail-passwords/$name")"
-        echo "$line" >> smtp
-
-        if [[ $kind == mailbox ]]; then
-            echo "$line" >> imap
-        fi
-    done < <(entries)
+    # Only people read mail. Programs send it.
+    awk -F: -v domain="$DOMAIN" 'NR == FNR { is_here[$1] = 1; next }
+        $1 in is_here { print $1 "@" domain ":" $2 }' <(people "$LIST") "$HASHES" \
+        | replace /run/accounts/imap 600 dovecot
+    {
+        cat /run/accounts/imap
+        for name in $(programs); do
+            echo "$name@$DOMAIN:{SHA512-CRYPT}$(openssl passwd -6 -stdin < "/run/secrets/${name}_mail_password")"
+        done
+    } | replace /run/accounts/smtp 600 dovecot
 }
 
-"$1"
+end_sessions() {
+    doveadm kick "$1@$DOMAIN" > /dev/null
+}
+
+# A mailbox that is no longer on the list is read by the one who has its address now.
+hand_over() {
+    local list=$1 home owner reader before folders folder
+
+    for home in /srv/mail/*/; do
+        owner="$(basename "$home")"
+        reader="$(awk -v owner="$owner" \
+            '{ for (i = 2; i <= NF; i++) if ($i == owner) print $1 }' "$list")"
+        before="$(cat "$home/reader" 2> /dev/null || true)"
+
+        if [[ $reader == "$before" ]]; then
+            continue
+        fi
+
+        folders="$(doveadm mailbox list -u "$owner@$DOMAIN" | grep -v '^Колеги/')"
+
+        while IFS= read -r folder; do
+            if [[ -n $before ]]; then
+                doveadm acl delete -u "$owner@$DOMAIN" "$folder" "user=$before@$DOMAIN"
+                doveadm mailbox unsubscribe -u "$before@$DOMAIN" "$(as_seen_by_a_colleague)"
+            fi
+
+            if [[ -n $reader ]]; then
+                doveadm acl set -u "$owner@$DOMAIN" "$folder" "user=$reader@$DOMAIN" lookup read
+                doveadm mailbox subscribe -u "$reader@$DOMAIN" "$(as_seen_by_a_colleague)"
+            fi
+        done <<< "$folders"
+
+        echo "$reader" | replace "$home/reader" 600 vmail
+    done
+}
+
+as_seen_by_a_colleague() {
+    echo "Колеги/$owner/$folder" | sed 's|/INBOX$||'
+}
+
+addresses() {
+    local name others other
+
+    install --directory --mode=755 /run/accounts
+
+    while read -r name _; do
+        echo "$name@$DOMAIN exists"
+    done < "$LIST" | replace /run/accounts/mailboxes 644 root
+
+    while read -r name others; do
+        for other in $others; do
+            echo "$other@$DOMAIN $name@$DOMAIN"
+        done
+    done < "$LIST" | replace /run/accounts/aliases 644 root
+
+    # An address that both a program and a person write from is one line with the two of them.
+    {
+        sed "s/.*/&@$DOMAIN &@$DOMAIN/" <(people "$LIST") <(programs)
+        cat /run/accounts/aliases
+    } | awk '{ who[$1] = who[$1] " " $2 } END { for (address in who) print address who[address] }' \
+        | replace /run/accounts/senders 644 root
+}
+
+case "$1" in
+    list | passwords | addresses) "$1" ;;
+    install) install_list ;;
+    password) set_password "$2" ;;
+    *)
+        echo "accounts: no such command: $1" >&2
+        exit 2
+        ;;
+esac

@@ -20,7 +20,7 @@ queue_run_delay = 1m
 minimal_backoff_time = 1m
 maximal_backoff_time = 15m
 
-# The mailboxes are Dovecot's. These lists come from mail/accounts.
+# The mailboxes are Dovecot's. These lists come from mail/bin/accounts.
 virtual_mailbox_domains = $mydomain
 virtual_mailbox_maps = texthash:/run/accounts/mailboxes
 virtual_alias_maps = texthash:/run/accounts/aliases

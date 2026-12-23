@@ -12,6 +12,7 @@ parameters:
         - /reference/wp-cli
         - /reference/wordpress/wp-includes
         - /reference/wordpress/wp-admin/includes
+        - /reference/two-factor
         - /reference/espocrm/application
         - /reference/espocrm/vendor
     dynamicConstantNames:

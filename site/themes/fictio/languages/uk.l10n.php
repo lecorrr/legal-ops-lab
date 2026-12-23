@@ -13,5 +13,8 @@ return [
         'The address may have changed. Start from the home page or write to us.' => 'Можливо, адреса змінилася. Почніть з головної або напишіть нам.',
         'Home page' => 'На головну',
         'The user name or the password is wrong, or there were too many attempts. Try again in 15 minutes.' => 'Неправильне ім\'я або пароль, чи було забагато спроб. Спробуйте за 15 хвилин.',
+        'The password is too short. It needs %d characters, and a few words in a row are easy to remember.' => 'Пароль закороткий. Потрібно щонайменше %d символів, і кілька слів підряд легко запам\'ятати.',
+        'Your access to the website' => 'Ваш доступ до сайту',
+        "Hello!\n\nThis is your access to the firm's website. Your login: %1\$s\n\nSet a password: %2\$s\nThe link works for one day and only once. If it no longer does, choose \"Lost your password?\" on the sign-in page.\n\nAt every sign-in the site asks for a code besides the password. It comes to this address." => "Вітаємо!\n\nЦе ваш доступ до сайту фірми. Логін: %1\$s\n\nЗадати пароль: %2\$s\nПосилання діє добу й лише один раз. Якщо воно вже не діє, натисніть «Забули пароль?» на сторінці входу.\n\nПід час кожного входу, крім пароля, сайт попросить код. Він прийде на цю ж пошту.",
     ],
 ];

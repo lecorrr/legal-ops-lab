@@ -41,7 +41,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
       - name: Install the browser that the tests drive
-        run: cd tests/e2e && uv run --locked playwright install --with-deps --only-shell chromium
+        run: uv run --locked playwright install --with-deps --only-shell chromium
       # On the standard ports, which a real site has. On a computer the tests use others.
       - run: make test
         env:
@@ -61,8 +61,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
-      - name: Audit the packages of the end-to-end tests
-        working-directory: tests/e2e
+      - name: Audit the packages of the tests
         run: |
           uv export --locked --no-default-groups --no-emit-project --format requirements-txt \
             --output-file "$RUNNER_TEMP/requirements.txt"

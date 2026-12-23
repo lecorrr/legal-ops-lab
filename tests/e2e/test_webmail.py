@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from lab import NETWORK, WEBMAIL, compose, secret
+from lab import NETWORK, WEBMAIL, compose, mail_password
 from post import CLIENT, Mailbox, arrived_outside, letter, send_from_the_client
 
 
@@ -29,7 +29,7 @@ def test_a_lawyer_answers_a_client_with_a_large_scan(page: Page, tmp_path: Path)
     sent = letter(CLIENT, "ostap@fictio.test", "Чи можна назвати застосунок «Уявна Сова»?")
     assert send_from_the_client(sent) == ""
 
-    sign_in(page, "ostap@fictio.test", secret("mail/ostap"))
+    sign_in(page, "ostap@fictio.test", mail_password("ostap"))
     page.get_by_role("link", name=sent["Subject"]).first.dblclick()
     expect(page.locator("#messagebody")).to_contain_text("Уявна Сова")
 
@@ -41,7 +41,8 @@ def test_a_lawyer_answers_a_client_with_a_large_scan(page: Page, tmp_path: Path)
     uploaded = page.locator("#attachment-list li:not(.uploading)")
     expect(uploaded).to_contain_text("скан.pdf", timeout=30_000)
     page.locator("button.send").click()
-    expect(page.locator("#messagestack .confirmation")).to_be_visible(timeout=30_000)
+    # Back to the list, which happens only when the mail server has taken the letter.
+    page.wait_for_url("**_refresh=1**", timeout=30_000)
 
     sent.replace_header("Subject", f"Re: {sent['Subject']}")
     assert b"DKIM-Signature" in arrived_outside(sent)

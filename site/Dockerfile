@@ -33,6 +33,12 @@ RUN set -eux; \
         echo "WARNING: got no Ukrainian translation for WordPress $version"; \
     fi
 
+# The second step at sign-in, made by the people who make WordPress. As a must-use plugin it cannot
+# be switched off in the admin area.
+ADD --checksum=sha256:59d7c75f57966b93cc59657a0c14d58f247ba6f350b081c8602b3cacdc51e473 \
+    https://github.com/WordPress/two-factor/releases/download/0.17.0/two-factor.zip /tmp/two-factor.zip
+RUN php -r '$zip = new ZipArchive(); exit($zip->open("/tmp/two-factor.zip") === true && $zip->extractTo("wp-content/mu-plugins") ? 0 : 1);'
+
 COPY php.ini "$PHP_INI_DIR/conf.d/site.ini"
 COPY apache.conf /etc/apache2/conf-enabled/site.conf
 COPY wp-config.php .

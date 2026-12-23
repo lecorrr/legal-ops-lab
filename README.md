@@ -5,8 +5,8 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.2.0 has the firm's website, its CRM, and its domain with DNS, certificates and mail.
-The [roadmap](#roadmap) lists the parts still to come.
+Version 0.3.0 has the firm's website, its CRM, its domain with DNS, certificates and mail, and the
+accounts of its staff. The [roadmap](#roadmap) lists the parts still to come.
 
 ![The home page of the site](docs/images/site.png)
 
@@ -15,8 +15,9 @@ The [roadmap](#roadmap) lists the parts still to come.
 **The website** is WordPress in Ukrainian, with an English version of every page under `/en/`.
 An editor adds a page, picks the request form from the list of blocks and pairs the page with
 its translation. The site's own code adds what search engines read (descriptions, language
-pairs, structured data) and gives Ukrainian titles an address in Latin letters. There are no
-third-party plugins, no cookies for visitors and nothing that loads from another server.
+pairs, structured data) and gives Ukrainian titles an address in Latin letters. Visitors get no
+cookies and nothing that loads from another server. The only plugin from outside is the one that
+asks editors for a second step at sign-in.
 
 **A request** does not depend on the CRM being up. The site stores it encrypted, thanks the
 visitor and hands it to the CRM, at once or, when the CRM is down, as soon as it is back. If
@@ -41,21 +42,45 @@ mail program. The website and the CRM send with accounts of their own.
 
 ![The office's mailbox in the browser, with a letter from a client](docs/images/mail.png)
 
+**The staff** is one file. Whoever is in [`staff/people.toml`](staff/people.toml) has a mailbox, and
+in the CRM and on the website what the role opens. `make staff` compares the list with the real
+accounts, shows the difference, asks and does it:
+
+```
+Остап Вербовий (ostap)
+  ~ mail     addresses +yurii
+  ~ CRM      practices +companies-abroad
+Юрій Кравець (yurii), gone since 2027-01-15
+  - mail     close, ostap gets the mailbox
+  - CRM      close, ostap gets the open work
+Назар Коваль (nazar)
+  + mail     nazar@
+  + CRM      Lawyer
+
+Do this? [y/N]
+```
+
+A new colleague finds the invitations in the new mailbox. When somebody leaves, every account and
+every open session ends at once, and a colleague has the mail, the open matters and the new
+requests. `make access` shows who can open what, and which accounts nobody put on the list.
+
 **Access** is as narrow as the job. The website can add inquiries to the CRM and do nothing
 else there, so a break-in on the site does not open the clients' files. Lawyers see their own
-inquiries, leads and matters. A stolen mail password does not let anybody write as somebody else.
+inquiries, leads and matters. A password alone opens neither the CRM nor the website, and a stolen
+one for the mail does not let anybody write as somebody else.
 
 ## Quick start
 
-Needs Docker 25 or newer with the Compose plugin (2.24 or newer), `make` and `openssl`.
+Needs Docker 25 or newer with the Compose plugin (2.24 or newer), `make`, `openssl` and Python 3.12
+or newer.
 
 ```bash
 make up
 ```
 
-This builds and starts everything, then prints the addresses and which file in `secrets/` has
-which password. The names end in `.test`, which no DNS server on the internet knows, so tell your
-computer:
+This builds and starts everything, opens the accounts of the invented staff, and prints the addresses
+and which file in `secrets/` has which password. The names end in `.test`, which no DNS server on the
+internet knows, so tell your computer:
 
 ```bash
 echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test mail.fictio.test outside.fictio.test" | sudo tee -a /etc/hosts
@@ -68,13 +93,13 @@ valid for names under `fictio.test`. To open the lab in Chrome without a warning
 certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n legal-ops-lab -i secrets/ca.crt
 ```
 
-Staff, clients and matters to look at, and a client's letter in the office's mailbox:
+Clients and matters to look at, and a client's letter in the office's mailbox:
 
 ```bash
 make demo
 ```
 
-Five things to try:
+Six things to try:
 
 1. Send a request from the trademarks page. It is in the CRM a second later, and the lawyer
    `ostap` has a mail about it within a minute.
@@ -86,6 +111,9 @@ Five things to try:
    is at `https://outside.fictio.test:7443`, with the firm's signature among the headers.
 5. Run `make forge`. It writes to Ostap in Marta's name and asks for a transfer to a new account.
    The mail server refuses it.
+6. Hire somebody: a new section at the end of `staff/people.toml`, then `make staff`. Open the new
+   mailbox and follow the invitation to the CRM. Then let them go with `leaves` and `successor`, and
+   look what is left of the open windows.
 
 A mail program on this computer needs two more names, and the settings from
 [docs/uk/poshta.md](docs/uk/poshta.md):
@@ -110,7 +138,8 @@ make test      # starts a second, empty lab, tests it from outside and removes i
 
 The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, the website and an
 intruder do: they send the form with and without its script, stop the CRM in the middle, forge
-mail, guess passwords and try the website's key on everything it should not open. The tests need
+mail, guess passwords, try the website's key on everything it should not open, and let a colleague
+come and leave. The tests need
 [uv](https://docs.astral.sh/uv/). `E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome
 you have instead of the downloaded one. The pipeline runs `make check` and `make test` too.
 
@@ -120,27 +149,29 @@ you have instead of the downloaded one. The pipeline runs `make check` and `make
 site/       the website: image, theme, the request form plugin, languages and SEO, the pages
 crm/        the CRM: image and the Legal module
 dns/        the zones, and the name server that answers from them
-mail/       the list of accounts, and the mail server: Postfix, Dovecot, Rspamd
+mail/       the mail server: Postfix, Dovecot, Rspamd
+staff/      the list of people, and the program that opens and closes their accounts
 webmail/    the settings of Roundcube
 ca/         the certificate authority
 edge/       Caddy, which has the only open ports
 db/         one database and one account per application
 scripts/    what the Makefile calls
-tests/      unit tests (php) and end-to-end tests (e2e)
+tests/      unit tests (php, staff) and end-to-end tests (e2e)
 docs/       runbooks, and guides for the staff (in Ukrainian)
 ```
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the parts, the decisions and the threat model
 - [docs/runbook.md](docs/runbook.md): what to do when requests do not reach the CRM, when mail
-  does not arrive, and when a certificate runs out
+  does not arrive, when a certificate runs out, and when somebody joins, leaves or loses a laptop
 - [docs/real-domain.md](docs/real-domain.md): what changes with a real domain, a mail server on
   the internet or Google Workspace
+- [docs/uk/pershyi-den.md](docs/uk/pershyi-den.md): the first day of a new colleague
 - [docs/uk/redaktoru.md](docs/uk/redaktoru.md): how to add a page, a form or an article
 - [docs/uk/poshta.md](docs/uk/poshta.md): how to read and write mail, in the browser and elsewhere
+- [docs/uk/kompiuter.md](docs/uk/kompiuter.md): which computer to buy, and how to set it up
 
 ## Roadmap
 
-- 0.3, staff access: one staff file that gives and takes away accounts in every system
 - 0.4, automation: the same flow in n8n, Zapier and Make; mailings by email and Telegram with
   consent and a way out
 - 0.5, SEO and contractors: an audit that opens tasks for the developer and the SEO team and

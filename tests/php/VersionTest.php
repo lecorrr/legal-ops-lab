@@ -22,7 +22,7 @@ final class VersionTest extends TestCase
     {
         yield 'readme' => ['README.md', '/^Version (\S+) has/m'];
         yield 'plugin' => ['site/plugins/legal-intake/legal-intake.php', '/^ \* Version: (\S+)$/m'];
-        yield 'tests' => ['tests/e2e/pyproject.toml', '/^version = "(\S+)"$/m'];
+        yield 'python' => ['pyproject.toml', '/^version = "(\S+)"$/m'];
         yield 'theme' => ['site/themes/fictio/style.css', '/^Version: (\S+)$/m'];
     }
 

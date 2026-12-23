@@ -1,0 +1,63 @@
+# Who works here and what they may open. After a change: make staff
+#
+# Somebody new is a new section at the end. When somebody goes, the section stays and gets two
+# lines, the first day without access and the colleague who takes over the mail, the open matters
+# and the new requests:
+#     leaves = 2027-01-15
+#     successor = "ostap"
+#
+# Who changed what, and when: git log -p staff/people.toml
+
+# What a role opens. Everybody has a mailbox as well, unless they have an email somewhere else.
+# "crm" names a role from crm/module/Resources/setup/roles.json, or "admin".
+[roles.administrator]
+crm = "admin"
+site = "administrator"
+
+[roles.intake-manager]
+crm = "Intake manager"
+site = "editor"
+
+[roles.lawyer]
+crm = "Lawyer"
+
+[roles.contractor]
+site = "editor"
+
+[people.taras]
+name = "Тарас Ліщина"
+role = "administrator"
+addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm"]
+equipment = ["ThinkPad T14, №1", "ключ від серверної, №2"]
+
+[people.marta]
+name = "Марта Гнатюк"
+role = "intake-manager"
+addresses = ["office"]
+practices = ["other"]
+equipment = ["ThinkPad E14, №3", "робочий телефон, №4"]
+
+[people.ostap]
+name = "Остап Вербовий"
+role = "lawyer"
+practices = ["trademarks"]
+equipment = ["ThinkPad E14, №5"]
+
+[people.solomiia]
+name = "Соломія Дутка"
+role = "lawyer"
+practices = ["it-contracts", "personal-data"]
+equipment = ["MacBook Air 13, №6"]
+
+[people.yurii]
+name = "Юрій Кравець"
+role = "lawyer"
+practices = ["companies-abroad"]
+equipment = ["ThinkPad E14, №7"]
+
+# From outside: an email of their own, no mailbox here, and always a last day.
+[people.olena]
+name = "Олена Синиця"
+role = "contractor"
+email = "olena@seo.example"
+leaves = 2027-04-01

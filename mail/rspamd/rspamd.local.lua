@@ -14,3 +14,26 @@ rspamd_config.SHOWN_SENDER_IS_ANOTHER = {
   end,
   type = 'prefilter',
 }
+
+local function is_in(file, name)
+  for line in io.lines(file) do
+    if line:match('^%S+') == name then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Postfix asks for the password once, when somebody signs in. Who has left meanwhile and keeps
+-- the connection open is stopped here.
+rspamd_config.SENDER_HAS_LEFT = {
+  callback = function(task)
+    local name = (task:get_user() or ''):lower():match('^(.+)@fictio%.test$')
+
+    if name and not is_in('/srv/accounts/list', name) and not is_in('/etc/mail-programs', name) then
+      task:set_pre_result('reject', 'This account is closed')
+    end
+  end,
+  type = 'prefilter',
+}

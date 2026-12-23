@@ -1,10 +1,4 @@
 {
-    "staff": [
-        {"userName": "marta", "firstName": "Марта", "lastName": "Гнатюк", "role": "Intake manager", "areas": ["other"]},
-        {"userName": "ostap", "firstName": "Остап", "lastName": "Вербовий", "role": "Lawyer", "areas": ["trademarks"]},
-        {"userName": "solomiia", "firstName": "Соломія", "lastName": "Дутка", "role": "Lawyer", "areas": ["it-contracts", "personal-data"]},
-        {"userName": "yurii", "firstName": "Юрій", "lastName": "Кравець", "role": "Lawyer", "areas": ["companies-abroad"]}
-    ],
     "matters": [
         {
             "name": "Реєстрація торгової марки «Вигаданий Лис»",

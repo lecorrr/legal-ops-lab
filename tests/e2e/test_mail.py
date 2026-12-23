@@ -8,7 +8,7 @@ from email import message_from_bytes, policy
 import dkim
 import pytest
 
-from lab import compose, secret
+from lab import compose, mail_password
 from post import (
     CLIENT,
     IMAP,
@@ -111,7 +111,7 @@ def test_a_stolen_password_is_no_use_for_writing_as_somebody_else(envelope: str)
 def test_a_stolen_password_does_not_send_thousands_of_messages() -> None:
     spam = letter("ostap@fictio.test", "ostap@fictio.test")
     with smtplib.SMTP_SSL(SMTP, 465, context=tls(), timeout=30) as smtp:
-        smtp.login("ostap@fictio.test", secret("mail/ostap"))
+        smtp.login("ostap@fictio.test", mail_password("ostap"))
         answers = [refusal(lambda: smtp.send_message(spam)) for _ in range(31)]
     assert answers[0] == ""
     assert "Error: too much mail from" in answers[-1]
@@ -150,7 +150,7 @@ def test_programs_that_send_mail_cannot_read_any(account: str) -> None:
         imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30) as imap,
         pytest.raises(imaplib.IMAP4.error, match="AUTHENTICATIONFAILED"),
     ):
-        imap.login(f"{account}@fictio.test", secret(f"mail/{account}"))
+        imap.login(f"{account}@fictio.test", mail_password(account))
 
 
 def with_attachment(name: str) -> tuple[str, Callable[[str], bool]]:

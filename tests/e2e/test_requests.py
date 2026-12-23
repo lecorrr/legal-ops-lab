@@ -98,7 +98,7 @@ def test_requests_wait_for_a_crm_that_is_down(site: Site, crm: Crm) -> None:
 
         # After a quarter of an hour somebody has to know.
         alert = "Звернення не доходять до CRM"
-        administrator = Mailbox("it")
+        administrator = Mailbox("taras")
         alerts = len(administrator.with_text(alert))
         submissions("UPDATE {table} SET created_at = '2026-01-01' WHERE status = 'pending'")
         wait_for(lambda: len(administrator.with_text(alert)) > alerts, "the alert", seconds=150)

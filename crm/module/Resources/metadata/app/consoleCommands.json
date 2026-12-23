@@ -6,5 +6,9 @@
     "legal:demo": {
         "className": "Espo\\Modules\\Legal\\Classes\\ConsoleCommands\\Demo",
         "listed": true
+    },
+    "legal:staff": {
+        "className": "Espo\\Modules\\Legal\\Classes\\ConsoleCommands\\Staff",
+        "listed": true
     }
 }

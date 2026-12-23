@@ -13,7 +13,7 @@ RUN apt-get update \
 COPY postfix /etc/postfix
 COPY dovecot /etc/dovecot
 COPY rspamd /etc/rspamd
-COPY accounts /etc/mail-accounts
+COPY programs /etc/mail-programs
 COPY bin /usr/local/bin/
 
 # DMARC finds the owner of mail.example.com.ua with a list of public endings. ".test" is reserved

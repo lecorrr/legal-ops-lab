@@ -180,7 +180,7 @@ def test_a_lawyer_sees_only_their_own_inquiries(website_key: WebsiteKey, crm: Cr
     own, foreign = inquiry(), inquiry(opposingParty="ТОВ «Вигаданий Лис»")
     for sent in (own, foreign):
         website_key.call("POST", "Inquiry", sent)
-    lawyer = Crm("ostap", "demo_password")
+    lawyer = Crm(seen_by="ostap")
     assert len(lawyer.find("Inquiry", email=own["email"])) == 1
     assert lawyer.find("Inquiry", email=foreign["email"]) == []
 
@@ -190,7 +190,7 @@ def test_a_lawyer_sees_only_their_own_inquiries(website_key: WebsiteKey, crm: Cr
 
 
 def test_a_lawyer_sees_the_parties_of_their_own_matters_only() -> None:
-    parties = Crm("ostap", "demo_password").find("MatterParty")
+    parties = Crm(seen_by="ostap").find("MatterParty")
     assert {party["name"] for party in parties} == {"ТОВ «Вигаданий Лис»", "ТОВ «Уявна Сова»"}
 
 
@@ -205,6 +205,18 @@ def test_the_owner_gets_a_mail_that_names_nobody(website_key: WebsiteKey, crm: C
 
 def test_signing_in_is_required() -> None:
     assert client(CRM).get("/api/v1/Inquiry").status_code == 401
+
+
+def test_nobody_learns_from_the_crm_who_works_here() -> None:
+    http = client(f"{CRM}/api/v1")
+    answers = [
+        http.post(
+            "/User/passwordChangeRequest",
+            json={"userName": name, "emailAddress": f"{name}@fictio.test", "url": f"{CRM}/"},
+        )
+        for name in ("marta", "nobody")
+    ]
+    assert len({(answer.status_code, answer.text) for answer in answers}) == 1
 
 
 def test_only_the_one_who_guesses_passwords_is_locked_out(crm: Crm, site: Site) -> None:

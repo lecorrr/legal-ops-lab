@@ -1,0 +1,6 @@
+{
+    "scriptList": [
+        "__APPEND__",
+        "client/legal/password-page.js"
+    ]
+}

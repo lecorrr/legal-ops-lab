@@ -1,0 +1,48 @@
+# The people of the end-to-end tests. They are apart from staff/people.toml, so that yours can come
+# and go without breaking a test.
+
+[roles.administrator]
+crm = "admin"
+site = "administrator"
+
+[roles.intake-manager]
+crm = "Intake manager"
+site = "editor"
+
+[roles.lawyer]
+crm = "Lawyer"
+
+[roles.contractor]
+site = "editor"
+
+[people.taras]
+name = "Тарас Ліщина"
+role = "administrator"
+addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm"]
+
+[people.marta]
+name = "Марта Гнатюк"
+role = "intake-manager"
+addresses = ["office"]
+practices = ["other"]
+
+[people.ostap]
+name = "Остап Вербовий"
+role = "lawyer"
+practices = ["trademarks"]
+
+[people.solomiia]
+name = "Соломія Дутка"
+role = "lawyer"
+practices = ["it-contracts", "personal-data"]
+
+[people.yurii]
+name = "Юрій Кравець"
+role = "lawyer"
+practices = ["companies-abroad"]
+
+[people.olena]
+name = "Олена Синиця"
+role = "contractor"
+email = "olena@seo.example"
+leaves = 2099-01-01

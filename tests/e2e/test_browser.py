@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Browser, Page, expect
 
 from lab import SITE, Crm, Site, new_request, secret
+from post import Mailbox, link_in
 
 
 @pytest.fixture
@@ -67,6 +68,14 @@ def test_the_menu_opens_on_a_phone(page: Page) -> None:
     page.get_by_role("button", name="Open menu").click()
     page.get_by_role("dialog").get_by_role("link", name="Contracts").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("IT contracts")
+
+
+def test_a_colleague_chooses_a_password_for_the_crm(page: Page) -> None:
+    page.goto(link_in(Mailbox("ostap"), "доступ до CRM"))
+    for box in ("password", "passwordConfirm"):
+        page.locator(f'[data-name="{box}"] input').fill("ранок на березі 27")
+    page.get_by_role("button", name="Подати").click()
+    expect(page.get_by_text("Пароль було змінено.")).to_be_visible()
 
 
 def test_a_false_alarm_is_released_from_the_list_of_requests(

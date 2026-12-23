@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Espo\Modules\Legal\Tools\Setup;
 
-use Espo\Core\Utils\PasswordHash;
-use Espo\Entities\Role;
-use Espo\Entities\User;
 use Espo\Modules\Crm\Entities\Account;
 use Espo\Modules\Legal\Entities\MatterParty;
 use Espo\ORM\Entity;
@@ -15,15 +12,14 @@ use Generator;
 use RuntimeException;
 
 /**
- * Invented staff, clients and matters, so that the inbox and the conflict check have
- * something to work with. Not for a CRM with real data.
+ * Invented clients and matters, so that the conflict check has something to work with. They go to
+ * whoever has the practice. Not for a CRM with real data.
  */
 class Demo
 {
     public function __construct(
         private Records $records,
         private EntityManager $entityManager,
-        private PasswordHash $passwordHash,
     ) {}
 
     /**
@@ -31,44 +27,9 @@ class Demo
      */
     public function run(): Generator
     {
-        $demo = Resource::json('demo');
-        $password = $this->passwordHash->hash(Resource::secret('LEGAL_DEMO_PASSWORD_FILE'));
-
-        foreach ($demo['staff'] as $person) {
-            yield from $this->person($person, $password);
-        }
-
-        foreach ($demo['matters'] as $matter) {
+        foreach (Resource::json('demo')['matters'] as $matter) {
             yield from $this->matter($matter);
         }
-    }
-
-    /**
-     * @param array<string, mixed> $person
-     * @return Generator<string>
-     */
-    private function person(array $person, string $password): Generator
-    {
-        [$user, $isCreated] = $this->records->createMissing(User::ENTITY_TYPE, ['userName' => $person['userName']], [
-            'firstName' => $person['firstName'],
-            'lastName' => $person['lastName'],
-            'emailAddress' => "{$person['userName']}@fictio.test",
-            'password' => $password,
-        ]);
-
-        if (!$isCreated) {
-            return;
-        }
-
-        $this->entityManager->getRelation($user, 'roles')->relate($this->find(Role::ENTITY_TYPE, 'name', $person['role']));
-
-        foreach ($person['areas'] as $code) {
-            $area = $this->find('PracticeArea', 'code', $code);
-            $area->set('assignedUserId', $user->getId());
-            $this->entityManager->saveEntity($area);
-        }
-
-        yield "{$person['firstName']} {$person['lastName']}";
     }
 
     /**

@@ -14,6 +14,7 @@ final class Protection
 {
     private const MAX_FAILED_LOGINS = 5;
     private const LOCK_SECONDS = 900;
+    private const SHORTEST_PASSWORD = 12;
 
     private static string $scriptNonce = '';
 
@@ -23,6 +24,8 @@ final class Protection
         remove_action('wp_head', 'rsd_link');
         add_filter('the_generator', '__return_empty_string');
         add_filter('xmlrpc_enabled', '__return_false');
+        // They open the API without the second step.
+        add_filter('wp_is_application_passwords_available', '__return_false');
         add_filter('comments_open', '__return_false');
         add_filter('pings_open', '__return_false');
         add_action('admin_menu', static fn() => remove_menu_page('edit-comments.php'));
@@ -33,7 +36,9 @@ final class Protection
 
         add_filter('authenticate', self::refuseLockedAddress(...), 100);
         add_action('wp_login_failed', self::countFailedLogin(...));
-        add_filter('login_errors', static fn(): string => __('The user name or the password is wrong, or there were too many attempts. Try again in 15 minutes.', 'fictio'));
+        add_filter('login_errors', self::hideReason(...));
+        add_action('validate_password_reset', self::refuseShortPassword(...));
+        add_action('user_profile_update_errors', self::refuseShortPassword(...));
 
         add_action('send_headers', self::sendContentPolicy(...));
         add_filter('wp_inline_script_attributes', self::addNonce(...));
@@ -70,6 +75,25 @@ final class Protection
         $name = self::counterName();
 
         set_transient($name, (int) get_transient($name) + 1, self::LOCK_SECONDS);
+    }
+
+    /** Whoever guesses should not learn whether the name was right. */
+    private static function hideReason(string $errors): string
+    {
+        $isChoosingPassword = in_array($_REQUEST['action'] ?? '', ['rp', 'resetpass'], true);
+
+        return $isChoosingPassword
+            ? $errors
+            : __('The user name or the password is wrong, or there were too many attempts. Try again in 15 minutes.', 'fictio');
+    }
+
+    private static function refuseShortPassword(WP_Error $errors): void
+    {
+        $length = mb_strlen((string) wp_unslash($_POST['pass1'] ?? ''));
+
+        if ($length > 0 && $length < self::SHORTEST_PASSWORD) {
+            $errors->add('fictio_short', sprintf(__('The password is too short. It needs %d characters, and a few words in a row are easy to remember.', 'fictio'), self::SHORTEST_PASSWORD));
+        }
     }
 
     private static function counterName(): string

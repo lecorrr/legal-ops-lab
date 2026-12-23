@@ -2,13 +2,13 @@
 
 import re
 import uuid
-from collections.abc import Iterator
 from urllib.parse import urldefrag, urljoin
 
 import httpx
 import pytest
 
 from lab import HTTP_PORT, SITE, Page, Site, compose, wp
+from post import sign_in_to_the_site
 
 
 @pytest.fixture(scope="module")
@@ -113,6 +113,11 @@ def test_what_nobody_needs_is_closed(site: Site, path: str, status: int) -> None
     assert site.http.get(path).status_code == status
 
 
+def test_no_password_opens_the_api_without_the_second_step(site: Site) -> None:
+    # WordPress names here how programs can sign in.
+    assert site.http.get("/wp-json/").json()["authentication"] == []
+
+
 def test_answers_carry_the_protective_headers(site: Site) -> None:
     headers = site.http.get("/").headers
     policy = headers["content-security-policy"]
@@ -149,14 +154,12 @@ def test_password_guessing_is_stopped(site: Site) -> None:
 
 
 @pytest.fixture
-def editor(site: Site) -> Iterator[Site]:
+def editor(site: Site) -> Site:
     """The site as somebody sees it who signed in to edit pages."""
     password = uuid.uuid4().hex
-    wp("user", "create", "e2e", "e2e@fictio.test", "--role=editor", f"--user_pass={password}")
-    fields = {"log": "e2e", "pwd": password, "wp-submit": "1"}
-    assert site.http.post("/wp-login.php", data=fields).status_code == 302
-    yield site
-    wp("user", "delete", "e2e", "--yes")
+    wp("user", "update", "marta", f"--user_pass={password}", "--skip-email")
+    sign_in_to_the_site(site, "marta", password)
+    return site
 
 
 def test_an_editor_adds_a_page_with_a_form_in_two_languages(editor: Site) -> None:

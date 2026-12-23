@@ -18,13 +18,16 @@ port="${port%:443}"
 cat <<TEXT
 
 Website   https://www.fictio.test$port
-          https://www.fictio.test$port/wp-admin/  user admin, password in secrets/site_admin_password
-CRM       https://crm.fictio.test$port            user admin, password in secrets/crm_admin_password
-          after "make demo" also marta (intake), ostap, solomiia and yurii (lawyers),
-          password in secrets/demo_password
-Mail      https://mail.fictio.test$port           user marta, ostap, solomiia, yurii or it,
-          password in the file of that name in secrets/mail/
+          https://www.fictio.test$port/wp-admin/
+CRM       https://crm.fictio.test$port
+Mail      https://mail.fictio.test$port
 Outside   https://outside.fictio.test$port        the mail of everybody who is not the firm
+
+To look around, sign in to the website and the CRM as admin. The passwords are in
+secrets/site_admin_password and secrets/crm_admin_password.
+
+The people in staff/people.toml start in their mailbox. The password is in the file of that name
+in secrets/mail/, such as secrets/mail/ostap, and invitations to the CRM and the website wait inside.
 TEXT
 
 if ! getent hosts outside.fictio.test > /dev/null; then

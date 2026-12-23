@@ -46,7 +46,6 @@ x-crm: &crm
     SSL_CERT_FILE: /run/secrets/ca.crt
     LEGAL_WEBSITE_API_KEY_FILE: /run/secrets/website_api_key
     LEGAL_WEBSITE_API_SECRET_FILE: /run/secrets/website_api_secret
-    LEGAL_DEMO_PASSWORD_FILE: /run/secrets/demo_password
   extra_hosts: &hosts
     # The same names and ports as in a browser. Everything else these two look up on the internet.
     - crm.fictio.test:${NETWORK:-10.213.7}.3
@@ -62,7 +61,6 @@ x-crm: &crm
     - crm_mail_password
     - website_api_key
     - website_api_secret
-    - demo_password
 
 x-site: &site
   <<: *service
@@ -288,6 +286,7 @@ services:
     dns: *dns
     volumes:
       - mail-queue:/var/spool/postfix
+      - mail-accounts:/srv/accounts:ro
       - mail-sockets:/run/mail
     tmpfs: [/run, /tmp, /var/lib/postfix]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, NET_BIND_SERVICE, SETGID, SETUID]
@@ -312,11 +311,11 @@ services:
     dns: *dns
     volumes:
       - mailboxes:/srv/mail
+      - mail-accounts:/srv/accounts
       - mail-sockets:/run/mail
-      - ./secrets/mail:/run/mail-passwords:ro
     tmpfs: [/run, /tmp, /var/lib/dovecot]
     cap_add: [CHOWN, DAC_OVERRIDE, KILL, NET_BIND_SERVICE, SETGID, SETUID, SYS_CHROOT]
-    secrets: [ca.crt]
+    secrets: [ca.crt, site_mail_password, crm_mail_password]
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.5"}}
     depends_on:
       ca: {condition: service_healthy}
@@ -331,6 +330,7 @@ services:
     user: _rspamd
     dns: *dns
     volumes:
+      - mail-accounts:/srv/accounts:ro
       - mail-sockets:/run/mail
       # Compiled rules. Making them again would add ten seconds to every start.
       - filter-cache:/var/lib/rspamd
@@ -388,6 +388,7 @@ volumes:
   crm-client-custom:
   site-uploads:
   mailboxes:
+  mail-accounts:
   mail-queue:
   mail-sockets:
     driver_opts: {type: tmpfs, device: tmpfs, o: mode=1777}
@@ -405,9 +406,8 @@ secrets:
   site_salt: {file: secrets/site_salt}
   website_api_key: {file: secrets/website_api_key}
   website_api_secret: {file: secrets/website_api_secret}
-  demo_password: {file: secrets/demo_password}
   dkim.key: {file: secrets/dkim.key}
   dkim.pub: {file: secrets/dkim.pub}
-  site_mail_password: {file: secrets/mail/site}
-  crm_mail_password: {file: secrets/mail/crm}
+  site_mail_password: {file: secrets/site_mail_password}
+  crm_mail_password: {file: secrets/crm_mail_password}
   webmail_key: {file: secrets/webmail_key}

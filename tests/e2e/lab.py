@@ -9,6 +9,7 @@ import re
 import socket
 import ssl
 import subprocess
+import sys
 import time
 import uuid
 from collections.abc import Callable
@@ -57,6 +58,30 @@ def use_lab_names() -> None:
 
 def secret(name: str) -> str:
     return (ROOT / "secrets" / name).read_text().strip()
+
+
+def mail_password(account: str) -> str:
+    """The password of a mailbox, or of a program that only sends."""
+    if account in {"site", "crm"}:
+        return secret(f"{account}_mail_password")
+    return (Path(os.environ["MAIL_PASSWORDS"]) / account).read_text().strip()
+
+
+def staff(*arguments: str, people: Path | None = None, answer: str = "") -> str:
+    """Runs the staff tool on the list of the tests, or on another one."""
+    options = [] if people is None else ["--list", str(people)]
+    result = subprocess.run(
+        [sys.executable, "-m", "staff", *options, *arguments],
+        cwd=ROOT,
+        input=answer,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    # 3 means that the accounts are not as the list says.
+    if result.returncode not in {0, 3}:
+        raise RuntimeError(f"staff {' '.join(arguments)}: {result.stderr}")
+    return result.stdout
 
 
 _clients: list[httpx.Client] = []
@@ -211,11 +236,13 @@ class Site:
 
 
 class Crm:
-    """The CRM's API, called as one of its users."""
+    """The CRM's API, as the administrator or a colleague sees it."""
 
-    def __init__(self, user: str = "admin", signs_in_with: str = "crm_admin_password") -> None:
+    def __init__(self, seen_by: str = "") -> None:
         self.http = client(f"{CRM}/api/v1")
-        self.http.auth = (user, secret(signs_in_with))
+        self.http.auth = ("admin", secret("crm_admin_password"))
+        if seen_by:
+            self.http.headers["X-Another-User"] = seen_by
 
     def find(self, entity: str, **where: str) -> list[dict[str, Any]]:
         parameters: dict[str, str] = {}

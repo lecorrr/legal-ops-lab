@@ -111,7 +111,7 @@ docker compose logs --since 24h filter | grep anna@klient.test
 | What the log says | Cause | What to do |
 |---|---|---|
 | nothing about the sender | the mail never came here | `docker compose exec dns drill @127.0.0.1 fictio.test MX` shows whether the domain still leads here. If it does, the sender has to look on their side |
-| `User unknown in virtual mailbox table` | there is no such address | a typing mistake, or a line that is missing in `mail/accounts` |
+| `User unknown in virtual mailbox table` | there is no such address | a typing mistake, or an address that nobody has in `staff/people.toml` |
 | `This mail does not come from the domain in its From line (DMARC)` | it is forged, or the sender's firm uses a server that its own SPF record does not name | send the line from the log to the administrator of the sender. Do not make an exception: forgers would get in by the same door |
 | `An attachment is a program that looks like a document` | `contract.pdf.exe` | call the sender, on a number you know. Their computer may be infected |
 | `Sender address rejected: Domain not found` | the domain of the sender does not exist, or its name servers are down | wait an hour, then as for DMARC |
@@ -163,25 +163,64 @@ docker compose restart smtp mailboxes
 
 ## Somebody joins, leaves or loses a password
 
-One line in `mail/accounts` is one mailbox. After every change:
+`staff/people.toml` says who works here and what they may open. After every change:
 
 ```bash
-make up
+make staff
 ```
 
-- **Joins:** add a line. The password is then in `secrets/mail/`, in the file of that name.
-- **Leaves:** delete the line, and add the name to the line of the colleague who takes over. Mail to
-  the old address goes to that colleague from then on. The old mailbox stays on the disk under
-  `/srv/mail`.
-- **Loses the password, or typed it into a strange page:** keep the logs, then delete the file in
-  `secrets/mail/`. The next `make up` makes a new password, and everybody who used the old one is
-  signed out. What went out in that name is in the logs you kept:
+It shows what will change, asks, and does it in the mail, the CRM and on the website. When one of
+them does not answer, nothing is changed. When it fails in the middle, it says where. Run it again
+after the repair: it compares anew and does only what is still missing.
+
+- **Joins:** a new section at the end of the list. At the end `make staff` says where the password of
+  the mailbox is. Tell it to its owner in person or by phone, and then delete the file: the mail
+  server does not need it. Everything else is in the mailbox and in
+  [docs/uk/pershyi-den.md](uk/pershyi-den.md).
+- **Leaves:** two lines in the section, `leaves` with the first day without access and `successor`. On
+  that day `make staff` closes everything at once, with the sessions that are open. The successor
+  gets the mail that comes from then on, can read the old mailbox in the folder "Колеги", and has the
+  open matters, clients and new requests. Finished matters keep their lawyer, and the intake manager
+  sees them. The section stays in the list, because the address still has to lead somewhere.
+- **Comes back:** take the two lines out.
+- **Gets another role:** change `role`. What the new role does not open is closed.
+- **Forgot the password of the CRM or the website:** no work for you. "Забули пароль?" on the sign-in
+  page sends a link.
+- **Forgot the password of the mailbox, lost the phone or the computer, or typed a password into a
+  strange page:** keep the logs, and then end everything at once:
+
+```bash
+make new-password NAME=ostap
+```
+
+What went out in that name is in the logs you kept:
 
 ```bash
 grep sasl_username=ostap@fictio.test ~/lab.log
 ```
 
-Accounts in the CRM and on the site are separate until staff access is one file (0.3).
+Who can open what, when they were last there, and who has an account and is not on the list:
+
+```bash
+make access
+```
+
+Look at it once a month. An account that nobody listed was made by hand in the admin area. Put its
+owner on the list, or answer "y" to `make staff` and it is closed.
+
+The list knows the day when somebody leaves, and a server can act on it without you. This line in
+its crontab does so every morning, and cron sends you what it did. It never closes an account of
+somebody who is not on the list:
+
+```
+5 0 * * * cd /srv/legal-ops-lab && python3 -m staff apply --yes | grep -v "as the list says"
+```
+
+### Nobody can sign in because the mail is down
+
+The codes come by mail. While it is away, the account `admin` opens the CRM and the website with its
+password alone, from `secrets/crm_admin_password` and `secrets/site_admin_password`. Use it for that
+and nothing else: what `admin` does has no name on it.
 
 ## The signing key has to be changed
 

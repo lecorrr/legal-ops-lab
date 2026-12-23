@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 (2026-12-23)
+
+Staff access: one list of people opens and closes their accounts.
+
+- `staff/people.toml` has everybody who works for the firm, with their role, addresses, practices and
+  equipment. `make staff` compares it with the accounts in the mail, in the CRM and on the website,
+  shows the difference, asks, and does it.
+- New colleagues find the invitations in their mailbox and choose their own passwords. EspoCRM's
+  page for that lost what was typed into its second box, which is corrected here. The password that
+  all demo staff shared is gone.
+- When somebody leaves, every account and every open session ends in one step. A colleague gets the
+  mail, may read the old mailbox, and has the open matters, clients, practices and pages.
+- The CRM and the website ask for a second step at sign-in: a code by mail, or an app for those who
+  prefer it.
+- `make access` shows who can open what, when they were last there, and which accounts nobody put on
+  the list. `make new-password NAME=ostap` ends the sessions and passwords of somebody who lost a
+  laptop.
+- The firm has an administrator with a name, Тарас Ліщина. `it@` is one of his addresses now. The
+  account `admin` stays for days when the mail is down.
+- Passwords need 12 characters. The CRM no longer tells a stranger whether an address belongs to
+  somebody who works here. The website has no application passwords, which would open it without the
+  second step, and says why it refuses a new password.
+- The mail server keeps only hashes of the passwords of people.
+- Guides in Ukrainian for the first day of a new colleague, and for choosing and setting up a computer.
+- `make up` needs Python 3.12. The settings of the Python tools are in the root of the repository.
+
+After an update from 0.2.0 the first `make up` opens the accounts on the list. Whoever had one keeps
+it with its password, also the demo staff in the CRM; `make new-password` sends them an invitation
+instead. What was in the mailbox `it` is in the folder "Колеги" of `taras`. No longer used are
+`secrets/demo_password`, the files `it`, `site` and `crm` in `secrets/mail/`, and `tests/e2e/.venv`.
+
 ## 0.2.0 (2026-12-23)
 
 The firm's domain: DNS, certificates and mail. `office@` on the website now reaches somebody.

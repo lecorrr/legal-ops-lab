@@ -2,6 +2,7 @@
 
 import email.policy
 import imaplib
+import re
 import smtplib
 import socket
 import ssl
@@ -15,7 +16,7 @@ from typing import Any
 
 import httpx
 
-from lab import MAIL_OUTSIDE, PORT, ROOT, client, look_up, secret, wait_for
+from lab import MAIL_OUTSIDE, PORT, ROOT, Site, client, look_up, mail_password, wait_for
 
 SMTP, IMAP = "smtp.fictio.test", "imap.fictio.test"
 CLIENT = "anna@klient.test"
@@ -50,7 +51,7 @@ def letter(sender: str, to: str, text: str = "Добрий день") -> EmailMe
 def send_as(account: str, message: EmailMessage, envelope: str = "") -> None:
     """Sends as a mail program does, signed in on port 465."""
     with smtplib.SMTP_SSL(SMTP, 465, context=tls(), timeout=30) as smtp:
-        smtp.login(f"{account}@fictio.test", secret(f"mail/{account}"))
+        smtp.login(f"{account}@fictio.test", mail_password(account))
         smtp.send_message(message, from_addr=envelope or f"{account}@fictio.test")
 
 
@@ -94,7 +95,7 @@ class Mailbox:
     """A mailbox as its owner's mail program sees it."""
 
     def __init__(self, account: str) -> None:
-        self.user, self.password = f"{account}@fictio.test", secret(f"mail/{account}")
+        self.user, self.password = f"{account}@fictio.test", mail_password(account)
 
     def messages(self, folder: str = "INBOX") -> list[EmailMessage]:
         with imaplib.IMAP4_SSL(IMAP, 993, ssl_context=tls(), timeout=30) as imap:
@@ -115,6 +116,60 @@ class Mailbox:
 
     def received(self, sent: EmailMessage, folder: str = "INBOX") -> EmailMessage:
         return wait_for(lambda: self.with_text(sent["Subject"], folder), "the delivery")[0]
+
+
+def link_in(mailbox: Mailbox, text: str) -> str:
+    """The link in the newest message with this text."""
+    found = wait_for(lambda: mailbox.with_text(text), f"the mail with {text}")
+    link = re.search(r"https://[^\s)>]+", body(found[-1]))
+    assert link
+    return link.group()
+
+
+class Codes:
+    """The codes for signing in that arrive in a mailbox from now on.
+
+    Wait for every code that was asked for. One that is still on its way would be taken for the
+    next one.
+    """
+
+    def __init__(self, account: str, system: str) -> None:
+        self._mailbox = Mailbox(account)
+        self._text = f"Код для входу {system}"
+        self._seen = len(self._codes())
+
+    def _codes(self) -> list[str]:
+        return [
+            code.group()
+            for message in self._mailbox.with_text(self._text)
+            if (code := re.search(r"\b\d{6,8}\b", f"{message['Subject']} {body(message)}"))
+        ]
+
+    def next(self) -> str:
+        code = wait_for(lambda: self._codes()[self._seen :], "the code")[0]
+        self._seen += 1
+        return code
+
+
+def give_password(site: Site, login: str, password: str) -> dict[str, str]:
+    """The first step at the website. It opens nothing yet, and returns the fields of the second."""
+    fields = {"log": login, "pwd": password, "wp-submit": "1"}
+    question = site.http.post("/wp-login.php", data=fields).text
+    assert "/wp-login.php" in site.http.get("/wp-admin/").headers["location"]
+    return dict(re.findall(r'type="hidden"[^>]* name="([^"]+)"[^>]* value="([^"]*)"', question))
+
+
+def give_code(site: Site, fields: dict[str, str]) -> None:
+    """The second step at the website."""
+    site.http.post("/wp-login.php?action=validate_2fa", data=fields)
+    assert site.http.get("/wp-admin/").status_code == 200
+
+
+def sign_in_to_the_site(site: Site, login: str, password: str) -> None:
+    """With the password and then with the code from the mailbox."""
+    codes = Codes(login, "на сайт")
+    fields = give_password(site, login, password)
+    give_code(site, fields | {"two-factor-email-code": codes.next()})
 
 
 def body(message: EmailMessage) -> str:

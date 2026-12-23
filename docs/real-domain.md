@@ -46,6 +46,12 @@ Sources: Google on [MX](https://support.google.com/a/answer/61158),
 and on the
 [end of passwords](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835).
 
+The mailboxes of the staff are made in the admin console there, so `make staff` cannot open them.
+Until somebody writes a class for Google's Directory API or for Microsoft Graph, take `Mail()` out of
+`SYSTEMS` in `staff/systems.py`, and open a new mailbox by hand before `make staff` sends the
+invitations to it. Require the second step there for everybody: whoever reads a mailbox can ask for
+a new password everywhere else.
+
 ## Mail on a server of one's own
 
 - The server needs a fixed address with port 25 open in both directions, and a name for that

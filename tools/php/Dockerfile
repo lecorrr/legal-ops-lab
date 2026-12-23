@@ -22,6 +22,10 @@ RUN php -d phar.readonly=0 -r '(new Phar("/usr/local/bin/wp-cli.phar"))->extract
     && cp /tmp/wp-cli/vendor/wp-cli/wp-cli/php/class-wp-cli.php /reference/wp-cli/ \
     && rm -r /tmp/wp-cli
 
+ADD --checksum=sha256:59d7c75f57966b93cc59657a0c14d58f247ba6f350b081c8602b3cacdc51e473 \
+    https://github.com/WordPress/two-factor/releases/download/0.17.0/two-factor.zip /tmp/two-factor.zip
+RUN php -r '(new PharData("/tmp/two-factor.zip"))->extractTo("/reference");'
+
 COPY --from=wordpress /usr/src/wordpress /reference/wordpress
 COPY --from=espocrm /var/www/html/application /reference/espocrm/application
 COPY --from=espocrm /var/www/html/vendor /reference/espocrm/vendor

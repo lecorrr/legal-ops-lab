@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Creates the lab's passwords, keys and certificate authority in secrets/. Files that are
-# already there are left alone, so it is safe to run again.
+# already there are left alone, so it is safe to run again. The passwords of people are not
+# among them: "make staff" makes those of the mailboxes, and the others are chosen by their owners.
 #
 # The files are readable by everyone because the containers read them under other user ids;
 # the folder itself is closed to other users of this machine.
@@ -8,16 +9,15 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 umask 022
-mkdir -p secrets/mail
+mkdir -p secrets
 chmod 700 secrets
-mapfile -t accounts < <(awk '$1 == "mailbox" || $1 == "sender" { print "mail/" $2 }' mail/accounts)
 cd secrets
 
 generated=0
 
 for name in db_root_password site_db_password crm_db_password crm_admin_password \
-    site_admin_password site_salt website_api_key website_api_secret demo_password \
-    webmail_key "${accounts[@]}"; do
+    site_admin_password site_salt site_mail_password crm_mail_password website_api_key \
+    website_api_secret webmail_key; do
     if [[ ! -s $name ]]; then
         openssl rand -hex 24 > "$name"
         generated=$((generated + 1))
