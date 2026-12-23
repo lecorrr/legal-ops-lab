@@ -34,6 +34,25 @@ def test_the_zone_says_who_may_write_in_the_name_of_the_firm() -> None:
     assert '0 issue "ca.fictio.test"' in look_up("fictio.test", "CAA")
 
 
+PHP = "echo dns_get_record('smtp.fictio.test', DNS_A)[0]['ip'];"
+NODE = "require('dns').resolve4('smtp.fictio.test', (error, [address]) => console.log(address))"
+
+
+@pytest.mark.parametrize(
+    ("program", "question"),
+    [
+        ("site", ("php", "-r", PHP)),
+        ("crm", ("php", "-r", PHP)),
+        ("automation", ("node", "-e", NODE)),
+    ],
+)
+def test_a_program_that_asks_the_internet_finds_the_firm_in_its_zone(
+    program: str, question: tuple[str, ...]
+) -> None:
+    """Otherwise no mail leaves it while the DNS of the internet does not answer."""
+    assert compose("exec", "-T", program, *question).strip() == f"{NETWORK}.4"
+
+
 def test_nothing_else_exists_for_the_lab() -> None:
     with pytest.raises(dns.resolver.NXDOMAIN):
         look_up("example.com", "MX")

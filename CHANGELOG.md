@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 (2026-12-24)
+
+Mail leaves the lab also while the DNS of the internet does not answer.
+
+- When a flow fails, n8n tells the administrator by mail. It asked the DNS of the internet for the mail
+  server of the lab, and with a slow answer it gave up without a word. The pipeline on GitHub noticed. The
+  site, the CRM and the flows now ask a small resolver, which knows the firm's names from the zone.
+- The program that listens to the bot reports after a few seconds that it works, and `make up` no longer
+  waits a minute for it.
+- n8n 2.50.16.
+
 ## 0.4.0 (2026-12-23)
 
 Automation and mailings: the systems tell each other and the office what happened, and the firm has a

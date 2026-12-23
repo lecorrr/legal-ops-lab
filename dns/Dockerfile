@@ -1,7 +1,7 @@
 FROM ubuntu:26.04
 
 RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends ldnsutils nsd \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends dnsmasq-base ldnsutils nsd \
     && rm -rf /var/lib/apt/lists/*
 
 COPY nsd.conf /etc/nsd/nsd.conf

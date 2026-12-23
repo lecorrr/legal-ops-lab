@@ -5,7 +5,7 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.4.0 has the firm's website, its CRM, its domain with DNS, certificates and mail, the
+Version 0.4.1 has the firm's website, its CRM, its domain with DNS, certificates and mail, the
 accounts of its staff, and the automation around them. The [roadmap](#roadmap) lists the parts still
 to come.
 

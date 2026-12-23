@@ -66,17 +66,19 @@ def command(text: str) -> str:
 def main() -> None:
     telegram = f"{os.environ['TELEGRAM_API']}/bot{secret('telegram_token')}"
     automation, key = os.environ["AUTOMATION_URL"], secret("telegram_updates_key")
-    offset = 0
+    # The first answer comes at once, so that nobody waits a minute to see whether this works.
+    offset, patience = 0, 0
     print(f"asking {os.environ['TELEGRAM_API']}", flush=True)
 
     while True:
         try:
-            question = {"offset": offset, "timeout": WAIT_SECONDS, "allowed_updates": KINDS}
+            question = {"offset": offset, "timeout": patience, "allowed_updates": KINDS}
             for update in json.loads(post(f"{telegram}/getUpdates", question))["result"]:
                 if known := for_the_automation(update):
                     post(automation, known, X_Telegram_Bot_Api_Secret_Token=key)
                 offset = update["update_id"] + 1
             LAST_ROUND.touch()
+            patience = WAIT_SECONDS
         except HTTPError as error:
             # Its address has the token in it, so only the answer goes into the log.
             server = "Telegram" if "/bot" in error.url else "the automation"

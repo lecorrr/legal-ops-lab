@@ -13,6 +13,7 @@
 | `telegram-updates` | asks Telegram what people have written, and hands on the commands | `telegram`, `automation` |
 | `db` (MariaDB) | two databases, `site` and `crm`, each with its own account | |
 | `dns` (NSD) | the firm's zone, and that of an invented client | |
+| `resolver` (dnsmasq) | whom to ask about a name, for the programs that need the internet | `dns`, the DNS of the internet |
 | `ca` (Caddy) | the authority that signs certificates, and its key | the server that asks, on port 80 |
 | `smtp` (Postfix) | mail that comes, goes or waits | `filter`, `mailboxes`, `outside`, `ca` |
 | `mailboxes` (Dovecot) | the mail people have, and their passwords | `ca` |
@@ -188,8 +189,11 @@ lawyer, the inquiry goes to the intake manager.
 
 **The zone file counts, also inside the lab.** Docker would answer for the names of its containers
 by itself, and a mistake in the zone would show only on the internet. So the servers that depend on
-the domain, and the tests, ask the lab's name server. Only the site and the CRM have two of the
-addresses in their hosts file, because they use the DNS of the internet for everything else.
+the domain, and the tests, ask the lab's name server. The site, the CRM and the flows need names of
+the internet as well, so they ask a resolver that knows which of the two to ask. The firm's names work
+also when the internet does not. Before that they had two of the addresses in their hosts file, which
+n8n does not read when it sends a mail: with a slow DNS on the internet, nobody was told that a flow
+had failed.
 
 **Certificates come over ACME, from an authority of the lab.** Let's Encrypt cannot look into a lab.
 The protocol is the same, and so is the lifetime of the short-lived certificates, 160 hours.

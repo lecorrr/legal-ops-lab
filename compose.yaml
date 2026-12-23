@@ -12,6 +12,12 @@ x-service: &service
 # no other domain than the ones in dns/zones.
 x-dns: &dns ["${NETWORK:-10.213.7}.2"]
 
+# These need names of the internet as well, such as api.telegram.org. A name without a dot is a
+# container, so no domain of this computer is tried behind it.
+x-internet: &internet
+  dns: ["${NETWORK:-10.213.7}.8"]
+  dns_search: [.]
+
 # Often while a container starts and seldom afterwards.
 x-healthcheck: &healthcheck
   interval: 30s
@@ -23,7 +29,7 @@ x-healthcheck: &healthcheck
 # Three containers run the CRM's image and three the site's. One of each three builds it, and the
 # others must not look for it on Docker Hub.
 x-crm: &crm
-  <<: *service
+  <<: [*service, *internet]
   image: legal-ops-lab/crm:${VERSION:-dev}
   environment:
     ESPOCRM_DATABASE_HOST: db
@@ -55,10 +61,6 @@ x-crm: &crm
     LEGAL_AUTOMATION_API_KEY_FILE: /run/secrets/automation_api_key
     LEGAL_HOOK_URL: http://automation:5678/webhook/new-inquiry
     LEGAL_HOOK_KEY_FILE: /run/secrets/automation_hook_key
-  extra_hosts: &hosts
-    # The same names and ports as in a browser. Everything else these two look up on the internet.
-    - crm.fictio.test:${NETWORK:-10.213.7}.3
-    - smtp.fictio.test:${NETWORK:-10.213.7}.4
   volumes:
     - crm-data:/var/www/html/data
     - crm-custom:/var/www/html/custom/Espo/Custom
@@ -76,7 +78,7 @@ x-crm: &crm
     - automation_hook_key
 
 x-site: &site
-  <<: *service
+  <<: [*service, *internet]
   image: legal-ops-lab/site:${VERSION:-dev}
   environment:
     SECRETS_DIR: /run/secrets
@@ -89,7 +91,6 @@ x-site: &site
     SITE_ALERT_EMAIL: it@fictio.test
     CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
     TELEGRAM_BOT_URL: ${TELEGRAM_BOT_URL:-https://outside.fictio.test:${HTTPS_PORT:-7443}/telegram/}
-  extra_hosts: *hosts
   volumes:
     - site-uploads:/usr/src/wordpress/wp-content/uploads
   read_only: true
@@ -149,6 +150,32 @@ services:
     healthcheck:
       <<: *healthcheck
       test: [CMD, drill, -Q, "@127.0.0.1", fictio.test, SOA]
+
+  # Asks "dns" about every name in .test and the internet about all others. A name without a dot is
+  # a container that is not there, which nobody on the internet has to know.
+  resolver:
+    <<: *service
+    image: legal-ops-lab/dns:${VERSION:-dev}
+    pull_policy: never
+    command:
+      - dnsmasq
+      - --keep-in-foreground
+      - --log-facility=-
+      - --pid-file=
+      - --no-hosts
+      - --no-resolv
+      - --domain-needed
+      - --cache-size=0
+      - --server=/test/${NETWORK:-10.213.7}.2
+      - --server=127.0.0.11
+    read_only: true
+    cap_drop: [ALL]
+    networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.8"}}
+    depends_on:
+      dns: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, drill, -Q, "@127.0.0.1", www.fictio.test]
 
   ca:
     <<: *service
@@ -241,6 +268,7 @@ services:
     build: crm
     depends_on:
       databases: {condition: service_completed_successfully}
+      resolver: {condition: service_healthy}
     healthcheck:
       test: [CMD, curl, -fsS, -o, /dev/null, "http://localhost/api/v1/Settings"]
       interval: 10s
@@ -292,6 +320,7 @@ services:
     command: site-setup
     depends_on:
       databases: {condition: service_completed_successfully}
+      resolver: {condition: service_healthy}
 
   site-cron:
     <<: *site
@@ -419,7 +448,7 @@ services:
 
   # Asks Telegram what people have written, so that the automation needs no address on the internet.
   telegram-updates:
-    <<: *telegram
+    <<: [*telegram, *internet]
     pull_policy: never
     command: /srv/updates.py
     environment:
@@ -435,7 +464,7 @@ services:
       test: [CMD-SHELL, "find /tmp/last-round -mmin -3 | grep -q ."]
 
   automation:
-    <<: *service
+    <<: [*service, *internet]
     build: automation
     image: legal-ops-lab/automation:${VERSION:-dev}
     mem_limit: 1536m
@@ -453,7 +482,6 @@ services:
     ports:
       # Not through "edge": the flows can be changed here, so only this computer gets there.
       - 127.0.0.1:${AUTOMATION_PORT:-7678}:5678
-    extra_hosts: *hosts
     volumes:
       - automation-data:/home/node/.n8n
     depends_on:
