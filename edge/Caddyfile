@@ -1,28 +1,20 @@
 {
 	admin off
-	https_port {$HTTPS_PORT}
-	http_port {$HTTP_PORT}
 	# Caddy's own redirects always lead to port 443.
 	auto_https disable_redirects
 	skip_install_trust
 
-	pki {
-		ca lab {
-			name "Fictio lab"
-			root {
-				cert /run/secrets/ca.crt
-				key /run/secrets/ca.key
-			}
-		}
-	}
+	# The lab's own authority. Without these two lines Caddy asks Let's Encrypt.
+	acme_ca {$CERT_DIRECTORY}
+	acme_ca_root /run/secrets/ca.crt
+	# At half-time, as the mail server does. That leaves three days for a repair.
+	renewal_window_ratio 0.5
+	renew_interval {$CERT_CHECK_SECONDS}s
 }
 
 (lab) {
-	tls {
-		issuer internal {
-			ca lab
-		}
-	}
+	# For the health check: Caddy answers this one itself.
+	respond /edge-health 200
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -33,26 +25,31 @@
 	}
 }
 
-http://fictio.test, http://*.fictio.test {
+http://fictio.test:{$HTTP_PORT}, http://*.fictio.test:{$HTTP_PORT} {
 	redir https://{host}:{$HTTPS_PORT}{uri} permanent
 }
 
-fictio.test {
+https://fictio.test:{$HTTPS_PORT} {
 	import lab
 	redir https://www.fictio.test:{$HTTPS_PORT}{uri} permanent
 }
 
-www.fictio.test {
+https://www.fictio.test:{$HTTPS_PORT} {
 	import lab
 	reverse_proxy site:80
 }
 
-crm.fictio.test {
+https://crm.fictio.test:{$HTTPS_PORT} {
 	import lab
 	reverse_proxy crm:80
 }
 
-mail.fictio.test {
+https://mail.fictio.test:{$HTTPS_PORT} {
 	import lab
-	reverse_proxy mail:8025
+	reverse_proxy webmail:8000
+}
+
+https://outside.fictio.test:{$HTTPS_PORT} {
+	import lab
+	reverse_proxy outside:8025
 }

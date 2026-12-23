@@ -1,0 +1,53 @@
+# Postfix takes mail for the firm from anybody, and mail for anybody from those who sign in.
+compatibility_level = 3.10
+
+myhostname = smtp.fictio.test
+mydomain = fictio.test
+myorigin = $mydomain
+mydestination =
+mynetworks =
+alias_maps =
+inet_protocols = ipv4
+maillog_file = /dev/stdout
+smtpd_banner = $myhostname ESMTP
+disable_vrfy_command = yes
+append_dot_mydomain = no
+biff = no
+message_size_limit = 36700160
+
+# What cannot be delivered is tried again after a minute at first, later every 15 minutes.
+queue_run_delay = 1m
+minimal_backoff_time = 1m
+maximal_backoff_time = 15m
+
+# The mailboxes are Dovecot's. These lists come from mail/accounts.
+virtual_mailbox_domains = $mydomain
+virtual_mailbox_maps = texthash:/run/accounts/mailboxes
+virtual_alias_maps = texthash:/run/accounts/aliases
+virtual_mailbox_limit = 0
+virtual_transport = lmtp:unix:/run/mail/lmtp
+
+# Only for the lab, which has no way out: mail to anybody outside ends in Mailpit. Without this
+# line Postfix asks the DNS for the recipient's server.
+relayhost = [outside]:1025
+
+# Mail from outside, port 25. Who may sign in, and does so on port 465, is in master.cf.
+smtpd_helo_required = yes
+smtpd_helo_restrictions = reject_invalid_helo_hostname, reject_non_fqdn_helo_hostname
+smtpd_sender_restrictions = reject_non_fqdn_sender, reject_unknown_sender_domain
+smtpd_relay_restrictions = reject_unauth_destination
+smtpd_sender_login_maps = texthash:/run/accounts/senders
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = /run/mail/auth
+
+# Rspamd signs what goes out and checks what comes in. While it is away, senders try again later.
+smtpd_milters = unix:/run/mail/filter
+milter_default_action = tempfail
+
+smtpd_tls_security_level = may
+smtpd_tls_auth_only = yes
+smtpd_tls_chain_files =
+    /run/certbot/live/$myhostname/privkey.pem
+    /run/certbot/live/$myhostname/fullchain.pem
+smtp_tls_security_level = may
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt

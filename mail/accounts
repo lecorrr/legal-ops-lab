@@ -1,0 +1,11 @@
+# Who has a mailbox, and which other addresses lead to it. Whoever reads an address may also
+# write from it. The passwords are in secrets/mail/, one file per name; "make up" makes them.
+mailbox  it        postmaster abuse dmarc site crm
+mailbox  marta     office
+mailbox  ostap
+mailbox  solomiia
+mailbox  yurii
+
+# Programs that send mail and have nothing to read.
+sender   site
+sender   crm

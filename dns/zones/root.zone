@@ -1,0 +1,7 @@
+; The rest of the internet, as the lab sees it: nothing. An honest "does not exist" is quicker
+; than a server that never answers.
+$ORIGIN .
+$TTL 300
+
+.       SOA     ns1.fictio.test. it.fictio.test. ( {{SERIAL}} 2h 30m 2w 5m )
+.       NS      ns1.fictio.test.

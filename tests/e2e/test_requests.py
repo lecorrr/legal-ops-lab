@@ -4,7 +4,8 @@ import re
 
 import pytest
 
-from lab import Crm, Page, Site, compose, mail_to, new_request, submissions, wait_for, wp
+from lab import Crm, Page, Site, compose, new_request, submissions, wait_for, wp
+from post import Mailbox
 
 
 def test_a_request_reaches_the_crm_with_everything_it_said(site: Site, crm: Crm) -> None:
@@ -97,9 +98,10 @@ def test_requests_wait_for_a_crm_that_is_down(site: Site, crm: Crm) -> None:
 
         # After a quarter of an hour somebody has to know.
         alert = "Звернення не доходять до CRM"
-        alerts = len(mail_to("it@fictio.test", alert))
+        administrator = Mailbox("it")
+        alerts = len(administrator.with_text(alert))
         submissions("UPDATE {table} SET created_at = '2026-01-01' WHERE status = 'pending'")
-        wait_for(lambda: len(mail_to("it@fictio.test", alert)) > alerts, "the alert", seconds=150)
+        wait_for(lambda: len(administrator.with_text(alert)) > alerts, "the alert", seconds=150)
     finally:
         compose("up", "--detach", "--wait", "--no-deps", "crm")
 

@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# The authority remembers between starts which servers have an account and what it signs with.
+# A new root certificate in secrets/ makes all of that worthless.
+if ! cmp -s /run/secrets/ca.crt /data/root.crt; then
+    rm -rf /data/caddy
+    cp /run/secrets/ca.crt /data/root.crt
+fi
+
+# It looks up the name before it signs for it, so it needs the name server first.
+until nslookup ns1.fictio.test > /dev/null 2>&1; do
+    sleep 1
+done
+
+exec caddy run --config /etc/caddy/Caddyfile

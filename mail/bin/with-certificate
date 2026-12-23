@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Gets a certificate for a name, renews it when half of its time is over, and runs the server
+# that shows it.
+#   with-certificate NAME RELOAD_COMMAND SERVER [ARGUMENT...]
+set -euo pipefail
+
+name="$1" reload="$2"
+shift 2
+
+get_certificate() {
+    REQUESTS_CA_BUNDLE=/run/secrets/ca.crt certbot certonly --quiet --non-interactive \
+        --config-dir /run/certbot --work-dir /run/certbot/work --logs-dir /run/certbot/logs \
+        --server "$CERT_DIRECTORY" --agree-tos --register-unsafely-without-email \
+        --standalone --cert-name "$name" --domain "$name" --force-renewal
+}
+
+# Certbot 4.0 takes every certificate that lives less than 30 days for one that is due, and
+# would ask for a new one at every check.
+is_due() {
+    local field dates=() certificate="/run/certbot/live/$name/cert.pem"
+
+    if [[ ! -e $certificate ]]; then
+        return 0
+    fi
+
+    for field in startdate enddate; do
+        dates+=("$(date +%s --date "$(openssl x509 -noout "-$field" -in "$certificate" \
+            | cut -d= -f2)")")
+    done
+
+    (($(date +%s) >= (dates[0] + dates[1]) / 2))
+}
+
+until ! is_due || get_certificate; do
+    echo "with-certificate: no certificate for $name yet, trying again" >&2
+    sleep 2
+done
+
+while sleep "$CERT_CHECK_SECONDS"; do
+    if is_due; then
+        if get_certificate && $reload; then
+            echo "with-certificate: renewed $name"
+        else
+            echo "with-certificate: $name was not renewed, next try in $CERT_CHECK_SECONDS s" >&2
+        fi
+    fi
+done &
+
+exec "$@"

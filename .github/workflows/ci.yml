@@ -42,7 +42,11 @@ jobs:
           enable-cache: true
       - name: Install the browser that the tests drive
         run: cd tests/e2e && uv run --locked playwright install --with-deps --only-shell chromium
+      # On the standard ports, which a real site has. On a computer the tests use others.
       - run: make test
+        env:
+          TEST_HTTPS_PORT: "443"
+          TEST_HTTP_PORT: "80"
       - name: Logs of the lab
         if: failure()
         run: tail --lines 500 out/test.log

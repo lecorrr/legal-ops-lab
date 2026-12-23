@@ -1,0 +1,33 @@
+# The lab's certificate authority. Servers ask it for certificates the way they ask Let's Encrypt
+# (ACME, RFC 8555): it calls the name back on port 80 and signs only when the right server answers.
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+
+	pki {
+		ca lab {
+			name "Fictio lab"
+			intermediate_lifetime 60d
+			root {
+				cert /run/secrets/ca.crt
+				key /run/secrets/ca.key
+			}
+		}
+	}
+}
+
+ca.fictio.test {
+	tls {
+		issuer internal {
+			ca lab
+		}
+	}
+	acme_server {
+		ca lab
+		lifetime {$CERT_LIFETIME}
+		allow {
+			domains fictio.test *.fictio.test
+		}
+	}
+}

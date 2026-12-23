@@ -1,10 +1,12 @@
 # legal-ops-lab
 
+[![CI](https://github.com/lecorrr/legal-ops-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/lecorrr/legal-ops-lab/actions/workflows/ci.yml)
+
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.1.2 has the first two parts: the firm's website, its CRM, and the way a request
-takes from one to the other. The [roadmap](#roadmap) lists the parts still to come.
+Version 0.2.0 has the firm's website, its CRM, and its domain with DNS, certificates and mail.
+The [roadmap](#roadmap) lists the parts still to come.
 
 ![The home page of the site](docs/images/site.png)
 
@@ -21,30 +23,42 @@ visitor and hands it to the CRM, at once or, when the CRM is down, as soon as it
 that takes longer than 15 minutes, the administrator gets a mail.
 
 **The CRM** is EspoCRM with a module of its own. It checks every inquiry for a conflict of
-interest, whether the names are written in Ukrainian or in Latin letters. It recognises a person who has
-written before, picks a lawyer by practice and sets the time to answer in working hours. When
-the other side is a client of the firm, no lawyer sees the inquiry until the intake manager
+interest, whether the names are written in Ukrainian or in Latin letters. It recognises a person
+who has written before, picks a lawyer by practice and sets the time to answer in working hours.
+When the other side is a client of the firm, no lawyer sees the inquiry until the intake manager
 has looked at it.
-
-**Access** is as narrow as the job. The website can add inquiries to the CRM and do nothing
-else there, so a break-in on the site does not open the clients' files. Lawyers see their own
-inquiries, leads and matters.
 
 ![An inquiry against a client of the firm is held back for a check](docs/images/crm-conflict.png)
 
+**The domain** is a zone file in this repository. A name server answers from it, and the mail
+server, the certificate authority and the tests rely on those answers. Every server gets its own
+certificate the way it would from Let's Encrypt, and renews it while it runs.
+
+**The mail** goes through Postfix, Dovecot and Rspamd. What leaves is signed (DKIM), what
+arrives is checked (SPF, DKIM, DMARC), and whoever writes in the name of a colleague or a client
+from a foreign server is refused with a reason. People read their mail in the browser or in any
+mail program. The website and the CRM send with accounts of their own.
+
+![The office's mailbox in the browser, with a letter from a client](docs/images/mail.png)
+
+**Access** is as narrow as the job. The website can add inquiries to the CRM and do nothing
+else there, so a break-in on the site does not open the clients' files. Lawyers see their own
+inquiries, leads and matters. A stolen mail password does not let anybody write as somebody else.
+
 ## Quick start
 
-Needs Docker with the Compose plugin (2.24 or newer), `make` and `openssl`.
+Needs Docker 25 or newer with the Compose plugin (2.24 or newer), `make` and `openssl`.
 
 ```bash
 make up
 ```
 
 This builds and starts everything, then prints the addresses and which file in `secrets/` has
-which password. The names end in `.test`, which no DNS server knows, so tell your computer:
+which password. The names end in `.test`, which no DNS server on the internet knows, so tell your
+computer:
 
 ```bash
-echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test mail.fictio.test" | sudo tee -a /etc/hosts
+echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test mail.fictio.test outside.fictio.test" | sudo tee -a /etc/hosts
 ```
 
 The certificates come from an authority that `make up` creates for this lab and that is only
@@ -54,25 +68,37 @@ valid for names under `fictio.test`. To open the lab in Chrome without a warning
 certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n legal-ops-lab -i secrets/ca.crt
 ```
 
-Staff, clients and matters to look at:
+Staff, clients and matters to look at, and a client's letter in the office's mailbox:
 
 ```bash
 make demo
 ```
 
-Three things to try:
+Five things to try:
 
-1. Send a request from the trademarks page. It is in the CRM a second later, and the lawyer's
-   mail arrives in Mailpit within a minute.
+1. Send a request from the trademarks page. It is in the CRM a second later, and the lawyer
+   `ostap` has a mail about it within a minute.
 2. Send another one and name `Vyhadanyi Lys LLC` as the other side. The firm works for
    ТОВ «Вигаданий Лис», so the inquiry goes to the intake manager and not to a lawyer.
 3. Stop the CRM with `docker compose stop crm`, send a request, and start it again with
    `docker compose start crm`. The request arrives on its own.
+4. Answer the client's letter as `marta` at `https://mail.fictio.test:7443`. What the client gets
+   is at `https://outside.fictio.test:7443`, with the firm's signature among the headers.
+5. Run `make forge`. It writes to Ostap in Marta's name and asks for a transfer to a new account.
+   The mail server refuses it.
+
+A mail program on this computer needs two more names, and the settings from
+[docs/uk/poshta.md](docs/uk/poshta.md):
+
+```bash
+printf "10.213.7.4 smtp.fictio.test\n10.213.7.5 imap.fictio.test\n" | sudo tee -a /etc/hosts
+```
 
 `make down` stops the lab and keeps its data; until then it comes back by itself after a restart
 or a power cut. It uses less than 1 GB of memory. Ports 7443 and 7080 are open on this computer
-only, and the containers use the network 10.213.7.0/26. To change them, run `make down` and put
-`HTTPS_PORT`, `HTTP_PORT` and `SUBNET` in a file called `.env`.
+only. The containers use the network 10.213.7.0/26, and so does this computer to reach the mail
+server and the name server. To change them, put `HTTPS_PORT`, `HTTP_PORT` and `NETWORK` (the first
+three numbers, `10.213.7`) in a file called `.env`.
 
 ## Checks
 
@@ -82,9 +108,9 @@ make browser   # once: the browser for the end-to-end tests
 make test      # starts a second, empty lab, tests it from outside and removes it
 ```
 
-The end-to-end tests use the lab as a visitor, an editor, a lawyer, the website and an
-intruder do: they send the form with and without its script, stop the CRM in the middle,
-guess passwords and try the website's key on everything it should not open. The tests need
+The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, the website and an
+intruder do: they send the form with and without its script, stop the CRM in the middle, forge
+mail, guess passwords and try the website's key on everything it should not open. The tests need
 [uv](https://docs.astral.sh/uv/). `E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome
 you have instead of the downloaded one. The pipeline runs `make check` and `make test` too.
 
@@ -93,21 +119,27 @@ you have instead of the downloaded one. The pipeline runs `make check` and `make
 ```
 site/       the website: image, theme, the request form plugin, languages and SEO, the pages
 crm/        the CRM: image and the Legal module
-edge/       Caddy, which has the certificates and the only open ports
+dns/        the zones, and the name server that answers from them
+mail/       the list of accounts, and the mail server: Postfix, Dovecot, Rspamd
+webmail/    the settings of Roundcube
+ca/         the certificate authority
+edge/       Caddy, which has the only open ports
 db/         one database and one account per application
 scripts/    what the Makefile calls
 tests/      unit tests (php) and end-to-end tests (e2e)
-docs/       runbook, and a guide for the people who edit the site (in Ukrainian)
+docs/       runbooks, and guides for the staff (in Ukrainian)
 ```
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the parts, the decisions and the threat model
-- [docs/runbook.md](docs/runbook.md): what to do when requests do not reach the CRM
+- [docs/runbook.md](docs/runbook.md): what to do when requests do not reach the CRM, when mail
+  does not arrive, and when a certificate runs out
+- [docs/real-domain.md](docs/real-domain.md): what changes with a real domain, a mail server on
+  the internet or Google Workspace
 - [docs/uk/redaktoru.md](docs/uk/redaktoru.md): how to add a page, a form or an article
+- [docs/uk/poshta.md](docs/uk/poshta.md): how to read and write mail, in the browser and elsewhere
 
 ## Roadmap
 
-- 0.2, domain and mail: DNS zones as code, certificates that renew themselves, a mail server
-  with SPF, DKIM and DMARC
 - 0.3, staff access: one staff file that gives and takes away accounts in every system
 - 0.4, automation: the same flow in n8n, Zapier and Make; mailings by email and Telegram with
   consent and a way out
@@ -118,9 +150,9 @@ docs/       runbook, and a guide for the people who edit the site (in Ukrainian)
 
 ## Not for production as it is
 
-This is a lab on one computer. Its mail goes to Mailpit and not to people, the certificates
-are its own, and there are no backups yet (0.6). The site says on every page that the firm is
-invented.
+This is a lab on one computer. Mail for anybody outside the firm goes to Mailpit and not to
+people, the certificate authority is its own, and there are no backups yet (0.6). The site says
+on every page that the firm is invented.
 
 The code is under the [MIT License](LICENSE). The fonts have their own licenses, next to them
 in `site/themes/fictio/assets/fonts`.

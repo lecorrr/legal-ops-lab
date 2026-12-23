@@ -1,0 +1,10 @@
+#!/bin/sh
+# Caddy asks for its certificates when it starts, and after a refusal only a minute later. After
+# a power cut everything starts at once, so it waits here until the authority answers.
+set -eu
+
+until wget -q --no-check-certificate -O /dev/null "$CERT_DIRECTORY"; do
+    sleep 1
+done
+
+exec caddy run --config /etc/caddy/Caddyfile

@@ -7,6 +7,7 @@ namespace Espo\Modules\Legal\Tools\Setup;
 use Espo\Core\Utils\ApiKey;
 use Espo\Core\Utils\Config;
 use Espo\Core\Utils\Config\ConfigWriter;
+use Espo\Core\Utils\Crypt;
 use Espo\Entities\Role;
 use Espo\Entities\User;
 use Espo\Modules\Legal\Classes\Authentication\WebsiteOnlySends;
@@ -27,6 +28,7 @@ class Setup
         private Config $config,
         private ConfigWriter $configWriter,
         private ApiKey $apiKey,
+        private Crypt $crypt,
     ) {}
 
     /**
@@ -72,16 +74,27 @@ class Setup
     {
         $address = $this->config->get('outboundEmailFromAddress');
 
-        [, $isChanged] = $this->records->ensure('InboundEmail', ['emailAddress' => $address], [
+        [$account, $isChanged] = $this->records->ensure('InboundEmail', ['emailAddress' => $address], [
             'name' => $this->config->get('outboundEmailFromName'),
             'status' => 'Active',
             'useImap' => false,
             'useSmtp' => true,
             'smtpHost' => Resource::variable('LEGAL_SMTP_HOST'),
             'smtpPort' => (int) Resource::variable('LEGAL_SMTP_PORT'),
-            'smtpAuth' => false,
-            'smtpSecurity' => '',
+            'smtpAuth' => true,
+            'smtpUsername' => $address,
+            'smtpSecurity' => 'SSL',
         ]);
+
+        // The CRM stores passwords encrypted, and the same one looks different every time.
+        $password = Resource::secret('LEGAL_SMTP_PASSWORD_FILE');
+        $stored = $account->get('smtpPassword');
+
+        if (!$stored || $this->crypt->decrypt($stored) !== $password) {
+            $account->set('smtpPassword', $this->crypt->encrypt($password));
+            $this->entityManager->saveEntity($account);
+            $isChanged = true;
+        }
 
         if ($isChanged) {
             yield "mail account $address";

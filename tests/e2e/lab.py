@@ -13,29 +13,45 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+import dns.resolver
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
 PORT = os.environ.get("HTTPS_PORT", "7443")
 HTTP_PORT = os.environ.get("HTTP_PORT", "7080")
-SITE = f"https://www.fictio.test:{PORT}"
-CRM = f"https://crm.fictio.test:{PORT}"
-MAIL = f"https://mail.fictio.test:{PORT}"
+NETWORK = os.environ.get("NETWORK", "10.213.7")
+SITE, CRM, WEBMAIL, MAIL_OUTSIDE = (
+    f"https://{name}.fictio.test:{PORT}".removesuffix(":443")
+    for name in ("www", "crm", "mail", "outside")
+)
 
 _resolve = socket.getaddrinfo
 
 
+def look_up(name: str, kind: str) -> list[str]:
+    """What the firm's own name server answers."""
+    resolver = dns.resolver.Resolver(configure=False)
+    resolver.nameservers = [f"{NETWORK}.2"]
+    return sorted(record.to_text() for record in resolver.resolve(name, kind))
+
+
+@cache
+def _address(name: str) -> str:
+    return look_up(name, "A")[0]
+
+
 def _resolve_lab(host: Any, *args: Any, **kwargs: Any) -> Any:
     is_lab = isinstance(host, str) and host.endswith("fictio.test")
-    return _resolve("127.0.0.1" if is_lab else host, *args, **kwargs)
+    return _resolve(_address(host) if is_lab else host, *args, **kwargs)
 
 
 def use_lab_names() -> None:
-    """The lab's names lead to this machine here, with or without a line in /etc/hosts."""
+    """The lab's names lead here where its zone says, with or without a line in /etc/hosts."""
     socket.getaddrinfo = _resolve_lab
 
 
@@ -241,10 +257,3 @@ class WebsiteKey:
                 "X-Hmac-Authorization": base64.b64encode(credentials.encode()).decode(),
             },
         )
-
-
-def mail_to(address: str, text: str) -> list[dict[str, Any]]:
-    response = client(MAIL).get("/api/v1/search", params={"query": f'to:{address} "{text}"'})
-    response.raise_for_status()
-    messages: list[dict[str, Any]] = response.json()["messages"]
-    return messages

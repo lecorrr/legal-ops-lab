@@ -5,8 +5,20 @@ import pytest
 from playwright.sync_api import Browser, sync_playwright
 
 from lab import Crm, Site, WebsiteKey, close_clients, compose, forget_failures, use_lab_names
+from post import serial_numbers
 
 use_lab_names()
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """What needs the lab to have run for a while comes at the end."""
+    items.sort(key=lambda item: item.get_closest_marker("last") is not None)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def first_certificates() -> set[str]:
+    """The certificates that the servers had when the tests began."""
+    return serial_numbers()
 
 
 @pytest.fixture(scope="session", autouse=True)

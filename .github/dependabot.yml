@@ -6,7 +6,7 @@ version: 2
 
 updates:
   - package-ecosystem: docker
-    directories: ["/site", "/crm", "/tools/php"]
+    directories: ["/site", "/crm", "/dns", "/mail", "/tools/php"]
     schedule:
       interval: daily
     groups:

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Turns the list of accounts into what Postfix and Dovecot read.
+#   accounts addresses   the mailboxes, the other addresses, and who may write from which
+#   accounts passwords   who may sign in to read mail, and who to send it
+set -euo pipefail
+umask 077
+
+install --directory --mode=755 /run/accounts
+cd /run/accounts
+
+entries() {
+    grep -vE '^[[:space:]]*(#|$)' /etc/mail-accounts
+}
+
+addresses() {
+    : | tee mailboxes aliases senders > /dev/null
+    chmod 644 mailboxes aliases senders
+
+    while read -r kind name others; do
+        writes_from=("$name")
+
+        if [[ $kind == mailbox ]]; then
+            echo "$name@fictio.test exists" >> mailboxes
+
+            for other in $others; do
+                echo "$other@fictio.test $name@fictio.test" >> aliases
+                writes_from+=("$other")
+            done
+        fi
+
+        printf "%s@fictio.test $name@fictio.test\n" "${writes_from[@]}" >> senders.all
+    done < <(entries)
+
+    # An address that several people write from is one line with all of them.
+    awk '{ who[$1] = who[$1] " " $2 } END { for (address in who) print address who[address] }' \
+        senders.all | sort > senders
+    rm senders.all
+}
+
+passwords() {
+    : | tee imap smtp > /dev/null
+    chown dovecot imap smtp
+
+    while read -r kind name _; do
+        line="$name@fictio.test:{SHA512-CRYPT}$(openssl passwd -6 -stdin < "/run/mail-passwords/$name")"
+        echo "$line" >> smtp
+
+        if [[ $kind == mailbox ]]; then
+            echo "$line" >> imap
+        fi
+    done < <(entries)
+}
+
+"$1"

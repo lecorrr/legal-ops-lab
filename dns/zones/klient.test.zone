@@ -1,0 +1,11 @@
+; An invented client of the firm. Mail from here is real when it comes from the address below,
+; which is Mailpit's, and forged when it comes from anywhere else.
+$ORIGIN klient.test.
+$TTL 3600
+
+@       SOA     ns1.fictio.test. it.fictio.test. ( {{SERIAL}} 2h 30m 2w 5m )
+@       NS      ns1.fictio.test.
+@       MX      10 mx
+mx      A       {{NETWORK}}.6
+@       TXT     "v=spf1 mx -all"
+_dmarc  TXT     "v=DMARC1; p=reject; sp=quarantine"

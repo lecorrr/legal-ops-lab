@@ -1,9 +1,9 @@
 [project]
 name = "legal-ops-lab-e2e"
-version = "0.1.2"
+version = "0.2.0"
 description = "End-to-end tests of the lab against its running containers"
 requires-python = ">=3.12"
-dependencies = ["httpx", "playwright", "pytest"]
+dependencies = ["dkimpy", "dnspython", "httpx", "playwright", "pytest"]
 
 [dependency-groups]
 dev = ["mypy", "ruff"]
@@ -23,7 +23,12 @@ ignore = ["PLR2004", "PLC0415", "RUF001", "RUF002", "RUF003", "S101", "S603", "S
 [tool.mypy]
 strict = true
 
+[[tool.mypy.overrides]]
+module = "dkim"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+markers = ["last: runs after all others"]
 pythonpath = ["."]
 filterwarnings = ["error"]

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $files = PhpCsFixer\Finder::create()
-    ->in([__DIR__ . '/crm', __DIR__ . '/site', __DIR__ . '/tests/php'])
+    ->in([__DIR__ . '/crm', __DIR__ . '/site', __DIR__ . '/tests/php', __DIR__ . '/webmail'])
     ->append([__FILE__]);
 
 return (new PhpCsFixer\Config())

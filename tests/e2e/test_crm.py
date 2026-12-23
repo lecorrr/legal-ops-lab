@@ -5,7 +5,8 @@ from typing import Any
 
 import pytest
 
-from lab import CRM, Crm, Site, WebsiteKey, client, mail_to, new_request, wait_for
+from lab import CRM, Crm, Site, WebsiteKey, client, new_request, wait_for
+from post import Mailbox, body
 
 
 def inquiry(**changes: str) -> dict[str, Any]:
@@ -197,9 +198,9 @@ def test_the_owner_gets_a_mail_that_names_nobody(website_key: WebsiteKey, crm: C
     sent = inquiry(name="Незвичне Прізвище")
     website_key.call("POST", "Inquiry", sent)
     number = crm.inquiry_of(sent["email"])["number"]
-    message = wait_for(lambda: mail_to("ostap@fictio.test", number), "the mail", seconds=150)[0]
+    message = wait_for(lambda: Mailbox("ostap").with_text(number), "the mail", seconds=150)[0]
     assert message["Subject"].startswith(f"{number}: нове звернення")
-    assert "Прізвище" not in message["Snippet"] + message["Subject"]
+    assert "Прізвище" not in message["Subject"] + body(message)
 
 
 def test_signing_in_is_required() -> None:

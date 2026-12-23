@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0 (2026-12-23)
+
+The firm's domain: DNS, certificates and mail. `office@` on the website now reaches somebody.
+
+- DNS: the zone of the firm is a file in the repository, with SPF, DKIM, DMARC, CAA and the
+  addresses that mail programs look for. A name server answers from it, and the parts of the lab
+  that depend on the domain use it.
+- Certificates: every server gets its own over ACME, from an authority that calls the name back
+  before it signs, and renews it while it runs. The key of the authority is no longer in the
+  container that faces the visitors.
+- Mail: Postfix, Dovecot and Rspamd with mailboxes for the staff, and Roundcube in the browser. Mail
+  leaves with the firm's signature, and without the address of the computer it was written on.
+  Forged mail and programs disguised as documents are refused with a reason, and what is only
+  suspicious goes to the junk folder. Nobody can write from an address they do not read. The site
+  and the CRM have accounts that can send and not read.
+- `make forge` writes to a lawyer in the name of a colleague, to see it refused. `make demo` also
+  brings a client's letter.
+- `make up` stops the lab by itself when its network has changed, and starts everything again when a
+  password or a key in `secrets/` was replaced.
+- Runbooks for mail that does not arrive, for certificates, and for people who join, leave or lose a
+  password.
+- Mailpit moved from `mail.fictio.test` to `outside.fictio.test`, which needs a new line in
+  `/etc/hosts`. `NETWORK` (the first three numbers) replaces `SUBNET` in `.env`.
+- Notices about matters have a Ukrainian subject.
+- With `HTTPS_PORT=443` the website no longer redirects to itself without end. The pipeline tests the
+  lab on the standard ports.
+
 ## 0.1.2 (2026-12-22)
 
 - The lab has a small network of its own and no longer uses one of the 30 that Docker keeps for

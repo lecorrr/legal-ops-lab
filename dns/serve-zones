@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Fills in what differs between labs (the network, the signing key), checks the zones and
+# serves them.
+set -euo pipefail
+
+dkim_key="$(< /run/secrets/dkim.pub)"
+
+if [[ ! $NETWORK =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! $dkim_key =~ ^[A-Za-z0-9+/=]+$ ]]; then
+    echo "serve-zones: NETWORK or secrets/dkim.pub is not what a zone can hold" >&2
+    exit 1
+fi
+
+for zone in /etc/nsd/zones/*.zone; do
+    file="/run/nsd/${zone##*/}"
+    name="$(basename "$zone" .zone)"
+
+    # A text record is made of pieces of 255 characters at most.
+    sed -e "s|{{NETWORK}}|$NETWORK|g" \
+        -e "s|{{SERIAL}}|$(date +%s)|g" \
+        -e "s|{{DKIM_KEY}}|\"${dkim_key:0:250}\" \"${dkim_key:250}\"|g" "$zone" > "$file"
+    nsd-checkzone "${name/#root/.}" "$file"
+done
+
+exec nsd -d -c /etc/nsd/nsd.conf

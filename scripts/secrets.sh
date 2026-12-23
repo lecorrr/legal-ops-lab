@@ -8,14 +8,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 umask 022
-mkdir -p secrets
+mkdir -p secrets/mail
 chmod 700 secrets
+mapfile -t accounts < <(awk '$1 == "mailbox" || $1 == "sender" { print "mail/" $2 }' mail/accounts)
 cd secrets
 
 generated=0
 
 for name in db_root_password site_db_password crm_db_password crm_admin_password \
-    site_admin_password site_salt website_api_key website_api_secret demo_password; do
+    site_admin_password site_salt website_api_key website_api_secret demo_password \
+    webmail_key "${accounts[@]}"; do
     if [[ ! -s $name ]]; then
         openssl rand -hex 24 > "$name"
         generated=$((generated + 1))
@@ -33,5 +35,14 @@ if [[ ! -s ca.key || ! -s ca.crt ]]; then
     chmod 644 ca.key
     generated=$((generated + 1))
 fi
+
+# The key that signs the firm's mail. The zone shows the public half.
+if [[ ! -s dkim.key ]]; then
+    openssl genrsa -out dkim.key 2048 2> /dev/null
+    chmod 644 dkim.key
+    generated=$((generated + 1))
+fi
+
+openssl rsa -in dkim.key -pubout -outform DER 2> /dev/null | openssl base64 -A > dkim.pub
 
 echo "secrets/: $generated created"

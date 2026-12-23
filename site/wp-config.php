@@ -45,7 +45,8 @@ declare(strict_types=1);
         define("{$scheme}_SALT", hash_hmac('sha256', "$scheme salt", $salt));
     }
 
-    define('WP_HOME', $variable('SITE_URL'));
+    // Browsers leave the standard port out, and WordPress would send them back to it forever.
+    define('WP_HOME', (string) preg_replace('/:443$/', '', $variable('SITE_URL')));
     define('WP_SITEURL', WP_HOME);
     define('WP_ENVIRONMENT_TYPE', $variable('SITE_ENVIRONMENT'));
     define('FORCE_SSL_ADMIN', true);
@@ -63,12 +64,14 @@ declare(strict_types=1);
 
     define('FICTIO_SMTP_HOST', $variable('SITE_SMTP_HOST'));
     define('FICTIO_SMTP_PORT', (int) $variable('SITE_SMTP_PORT'));
+    define('FICTIO_SMTP_PASSWORD', $secret('site_mail_password'));
     define('FICTIO_MAIL_FROM', $variable('SITE_MAIL_FROM'));
+    define('FICTIO_CA_FILE', $variable('SECRETS_DIR') . '/ca.crt');
 
     define('LEGAL_INTAKE_CRM_URL', $variable('CRM_URL'));
     define('LEGAL_INTAKE_API_KEY', $secret('website_api_key'));
     define('LEGAL_INTAKE_API_SECRET', $secret('website_api_secret'));
-    define('LEGAL_INTAKE_CA_FILE', $variable('SECRETS_DIR') . '/ca.crt');
+    define('LEGAL_INTAKE_CA_FILE', FICTIO_CA_FILE);
     define('LEGAL_INTAKE_ALERT_EMAIL', $variable('SITE_ALERT_EMAIL'));
 })();
 

@@ -4,23 +4,30 @@
 
 | Service | Owns | Talks to |
 |---|---|---|
-| `edge` (Caddy) | TLS, the names, the only published ports (loopback) | `site`, `crm`, `mail` |
-| `site` (WordPress on Apache) | pages, forms, requests that wait for the CRM | `db`, `mail`, the CRM through `edge` |
+| `edge` (Caddy) | HTTPS for all names, the only published ports (loopback) | `site`, `crm`, `webmail`, `outside`, `ca` |
+| `site` (WordPress on Apache) | pages, forms, requests that wait for the CRM | `db`, `smtp`, the CRM through `edge` |
 | `site-cron` (same image) | everything WordPress does on a timer, every minute | the same as `site` |
-| `crm` (EspoCRM on Apache) | inquiries, clients, matters, who may see what | `db`, `mail` |
-| `crm-daemon` (same image) | EspoCRM's jobs, its mail among them | `db`, `mail` |
+| `crm` (EspoCRM on Apache) | inquiries, clients, matters, who may see what | `db`, `smtp` |
+| `crm-daemon` (same image) | EspoCRM's jobs, its mail among them | `db`, `smtp` |
 | `db` (MariaDB) | two databases, `site` and `crm`, each with its own account | |
-| `mail` (Mailpit) | all mail of the lab; nothing leaves it | |
+| `dns` (NSD) | the firm's zone, and that of an invented client | |
+| `ca` (Caddy) | the authority that signs certificates, and its key | the server that asks, on port 80 |
+| `smtp` (Postfix) | mail that comes, goes or waits | `filter`, `mailboxes`, `outside`, `ca` |
+| `mailboxes` (Dovecot) | the mail people have, and their passwords | `ca` |
+| `filter` (Rspamd) | the checks, and the key that signs the firm's mail | `dns` |
+| `webmail` (Roundcube) | the mail in the browser | `mailboxes`, `smtp` |
+| `outside` (Mailpit) | the mailboxes of everybody who is not the firm; nothing leaves the lab | |
 
 `databases`, `crm-setup` and `site-setup` run once at every start and bring the databases, the
 CRM and the site to the state this repository describes. A second run changes nothing. The
 CRM's settings and roles follow the repository, so a change made in its admin area lasts until
 the next start. Practices, working hours and pages belong to the people who edit them: they are
-created once and never overwritten.
+created once and never overwritten. Passwords and keys are read at the start, so `make up` starts
+everything again when a file in `secrets/` has changed.
 
 The code of the site and the CRM is in the images. The containers cannot change it, and a new
-version is a new image. State lives in the databases and in the volumes for uploads and for
-EspoCRM's own files.
+version is a new image. State lives in the databases and in volumes: uploads, EspoCRM's own files,
+the mailboxes and the mail that waits.
 
 ## The way of a request
 
@@ -47,6 +54,25 @@ The request gets its id when the form is drawn. The website sends that id with e
 and the CRM refuses a second inquiry with the same one, so a lost answer or a double click
 does not make two inquiries.
 
+## The way of a message
+
+```mermaid
+flowchart LR
+    world(("clients and<br/>forgers")) -- "port 25" --> smtp
+    apps["site, crm"] -- "465, own account" --> smtp
+    people["mail programs,<br/>webmail"] -- "465" --> smtp
+    people -- "993, webmail 10143" --> mailboxes
+    smtp <-- "every message" --> filter["filter:<br/>SPF, DKIM, DMARC"]
+    filter -. "asks" .-> dns
+    smtp -- "for the firm" --> mailboxes
+    smtp -- "for others, signed" --> outside(("outside"))
+```
+
+A message from outside passes four gates: the recipient exists, the domain of the sender exists,
+the domain in the From line did send it, and no attachment is a program in disguise. The sender
+gets the reason for a refusal. What is only suspicious goes to the folder "Junk". A message from
+inside passes two others: the sender signed in, and the address is one that this account reads.
+
 ## Modules and what they may use
 
 | Module | Does | May use |
@@ -59,6 +85,10 @@ does not make two inquiries.
 | `crm/module/Tools/Intake` | what happens to a new inquiry | `Domain`, EspoCRM |
 | `crm/module/Tools/Setup` | settings, roles, practices, demo data | EspoCRM |
 | `crm/module/Hooks`, `Classes` | connect the tools to EspoCRM's events | the tools |
+| `mail/accounts` | the list of mailboxes; Postfix and Dovecot get theirs from it | |
+| `mail/bin/with-certificate` | gets a certificate, renews it, runs the server that shows it | certbot |
+| `mail/rspamd` | what is refused, marked and signed | Rspamd |
+| `dns/zones` | every name and what it promises | |
 
 The unit tests load `Core` and `Domain` without WordPress and EspoCRM, so a call to either
 fails there. The website and the CRM share one thing, the fields of an inquiry; the end-to-end
@@ -89,6 +119,28 @@ and an address of their own stays a stranger and does not land in the client's f
 **Every inquiry has somebody.** An unknown practice becomes "Other", and when a practice has no
 lawyer, the inquiry goes to the intake manager.
 
+**The zone file counts, also inside the lab.** Docker would answer for the names of its containers
+by itself, and a mistake in the zone would show only on the internet. So the servers that depend on
+the domain, and the tests, ask the lab's name server. Only the site and the CRM have two of the
+addresses in their hosts file, because they use the DNS of the internet for everything else.
+
+**Certificates come over ACME, from an authority of the lab.** Let's Encrypt cannot look into a lab.
+The protocol is the same, and so is the lifetime of the short-lived certificates, 160 hours.
+Whatever breaks the renewal breaks it here first. Servers renew at half-time, so there are three
+days for a repair.
+
+**One mail server, three containers.** Postfix, Dovecot and Rspamd come from one image and run
+apart, each with the rights it needs; Rspamd is not root and has none. They talk over sockets in a
+directory that no other container has. Together they take about 110 MB.
+
+**Forged mail is refused, not sorted.** A lawyer who finds "please pay to the new account" in the
+spam folder may still believe it. A refusal also tells an honest sender with a broken SPF record
+what is wrong.
+
+**The address that people see has to be the one that signed in.** Postfix compares the envelope,
+which nobody sees. A rule in Rspamd compares the From line, so the password of one mailbox, or of
+the website, is no use for writing as a partner.
+
 ## What could go wrong
 
 | Threat | What stands against it | Test |
@@ -99,18 +151,26 @@ lawyer, the inquiry goes to the intake manager.
 | A lawyer looks into a colleague's matter | Roles limit lawyers to their own records, the parties of a matter included. | `test_a_lawyer_sees_*` |
 | Requests get lost while the CRM is down | The queue, and a mail to the administrator after 15 minutes. | `test_requests_wait_for_a_crm_that_is_down` |
 | A copy of the site's database leaks | Requests in it are encrypted with a key that is not in the database, and delivered ones are deleted after 30 days. | `test_requests_wait_for_a_crm_that_is_down`, `DeliveryRulesTest` |
+| Somebody writes to a client in the name of the firm | SPF names the one server that may, DKIM signs what it sends, and DMARC asks everybody to refuse the rest. | `test_the_zone_says_who_may_write_in_the_name_of_the_firm`, `test_mail_to_a_client_leaves_with_the_signature_of_the_firm` |
+| Somebody writes to a lawyer in the name of a colleague or a client | The same three are checked on the way in, also for subdomains, and forged results of the checks are removed. | `test_forged_mail_is_refused`, `test_a_real_server_cannot_write_in_the_name_of_a_colleague` |
+| A password for the mail is stolen | It opens one mailbox. It writes only from that person's addresses, and from one computer not more than 30 messages a minute. | `test_a_stolen_password_*` |
+| A letter tells the other side where the lawyer lives | The server leaves out the line with the address of the author's computer. | `test_a_letter_does_not_tell_where_its_author_was` |
+| The server is used to send spam | Without signing in, mail is taken only for the firm. | `test_strangers_reach_only_addresses_of_the_firm`, `test_sending_needs_a_password` |
+| A program comes disguised as a document | It is refused, and one without a disguise goes to "Junk". | `test_a_program_*` |
+| The filter fails and everything gets in | Without it the server takes nothing. Senders try again later. | `test_nothing_gets_in_unchecked_while_the_filter_is_away` |
+| A server gets a certificate for a foreign name | The authority calls the name back, and signs only names of the firm. | `test_a_server_gets_no_certificate_for_a_foreign_name` |
 | Bots flood the form | A signed token with a minimum age, a trap field, five requests in ten minutes per address. | `test_requests.py` |
-| Passwords are guessed | Five tries in 15 minutes per address on the site, ten a minute in the CRM. Both see the visitor's address and not the proxy's, so nobody else is locked out. | `test_password_guessing_is_stopped`, `test_only_the_one_who_guesses_passwords_is_locked_out` |
+| Passwords are guessed | Five tries in 15 minutes per address on the site, ten a minute in the CRM, and for the mail a wait that grows to 15 seconds. All three see the visitor's address and not that of the proxy or the webmail, so nobody else is locked out. | `test_password_guessing_is_stopped`, `test_only_the_one_who_guesses_passwords_*` |
 | A hole in WordPress is used to plant code | The code is read-only, uploads are never run, the admin area cannot install anything. | `test_the_code_of_the_site_cannot_be_changed_from_inside`, `test_what_nobody_needs_is_closed` |
-| The lab's certificate authority is stolen | It is only valid for names under `fictio.test`. | |
+| The lab's certificate authority is stolen | Its key is only in the container `ca`, and it is only valid for names under `fictio.test`. | |
 
 Accepted for now:
 
 - Whoever controls the website can read the requests that wait on it and those that pass
   through it from then on.
 - Staff sign in with a password alone. A second factor comes with staff access (0.3).
-- Mail in the lab is neither encrypted nor protected by a password (0.2), and there are no
-  backups (0.6).
+- The name server and the mail server have no second one that would take over.
+- There are no backups (0.6).
 
 ## Recipes
 
@@ -119,6 +179,12 @@ Accepted for now:
   languages and the layout. `make check` names a missing translation.
 - **A new practice:** `Form::PRACTICES` and `Labels` on the site, `practice-areas.json` in the
   CRM, and a page in `site/content`.
+- **A new name on the web:** a record in `dns/zones/fictio.test.zone`, a block in `edge/Caddyfile`,
+  the name in the health check of `edge`, and one in `WEB` in `tests/e2e/test_domain.py`. The
+  certificate comes by itself.
+- **A new mailbox:** a line in `mail/accounts`, then `make up`.
+- **A program that sends mail:** a line `sender` in `mail/accounts`, and its password as a secret in
+  `compose.yaml`.
 - **Another way in** (a messenger, a phone system): give it an API user of its own, a channel in
   `Inquiry`, and let it create inquiries. The conflict check, the lawyer and the time to answer
   come from the CRM.

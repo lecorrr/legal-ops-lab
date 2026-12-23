@@ -126,7 +126,7 @@ def test_answers_carry_the_protective_headers(site: Site) -> None:
 def test_plain_http_leads_to_https() -> None:
     response = httpx.get(f"http://www.fictio.test:{HTTP_PORT}/contacts/", trust_env=False)
     assert response.status_code == 301
-    assert response.headers["location"] == f"{SITE}/contacts/"
+    assert httpx.URL(response.headers["location"]) == f"{SITE}/contacts/"
 
 
 def test_the_code_of_the_site_cannot_be_changed_from_inside() -> None:
