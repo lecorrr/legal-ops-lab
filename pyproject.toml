@@ -1,6 +1,6 @@
 [project]
 name = "legal-ops-lab"
-version = "0.6.1"
+version = "0.6.2"
 description = "The staff tool, the programs around Telegram and the board, and the tests. Only the tests need these packages."
 requires-python = ">=3.12"
 dependencies = ["dkimpy", "dnspython", "httpx", "openpyxl", "playwright", "pytest"]

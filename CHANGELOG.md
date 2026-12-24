@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.2 (2026-12-24)
+
+- On a slow phone the text of the site still jumped when its font arrived, more or less far depending on
+  the font of the phone. A page now keeps the font it was drawn with. Where the site's own font comes too
+  late for the first page, the next one has it. The pipeline found this: on its computer the English home
+  page moved by 0.14, and Google's limit is 0.1.
+- The contracts on the site had their own font only from the second page on, even on a fast line. It loads
+  together with the page now.
+- n8n 2.50.17 and ruff 0.17.8.
+
 ## 0.6.1 (2026-12-24)
 
 - After a restart of the mailboxes nobody could send mail for up to a minute, when a program had tried to
