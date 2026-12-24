@@ -15,5 +15,9 @@
     "MassEmail": {
         "detail": {"module": "Legal"},
         "detailSmall": {"module": "Legal"}
+    },
+    "KnowledgeBaseArticle": {
+        "detail": {"module": "Legal"},
+        "list": {"module": "Legal"}
     }
 }

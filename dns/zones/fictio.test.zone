@@ -12,6 +12,7 @@ www     A       {{NETWORK}}.3
 crm     A       {{NETWORK}}.3
 mail    A       {{NETWORK}}.3
 tasks   A       {{NETWORK}}.3
+status  A       {{NETWORK}}.3
 outside A       {{NETWORK}}.3
 
 ; Where mail for the firm is delivered, and where people read it.
@@ -34,6 +35,9 @@ www     TXT     "v=spf1 -all"
 crm     TXT     "v=spf1 -all"
 mail    TXT     "v=spf1 -all"
 tasks   TXT     "v=spf1 -all"
+
+; The watch writes a letter from outside every five minutes, to see whether it arrives.
+status  TXT     "v=spf1 ip4:{{NETWORK}}.10 -all"
 
 ; Only this authority may issue certificates for the domain.
 @       CAA     0 issue "ca.fictio.test"

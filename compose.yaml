@@ -64,6 +64,7 @@ x-crm: &crm
     LEGAL_WEBSITE_API_KEY_FILE: /run/secrets/website_api_key
     LEGAL_WEBSITE_API_SECRET_FILE: /run/secrets/website_api_secret
     LEGAL_AUTOMATION_API_KEY_FILE: /run/secrets/automation_api_key
+    LEGAL_ASSISTANT_API_KEY_FILE: /run/secrets/assistant_api_key
     LEGAL_HOOK_URL: http://automation:5678/webhook/new-inquiry
     LEGAL_HOOK_KEY_FILE: /run/secrets/automation_hook_key
   volumes:
@@ -81,6 +82,7 @@ x-crm: &crm
     - website_api_key
     - website_api_secret
     - automation_api_key
+    - assistant_api_key
     - automation_hook_key
 
 x-site: &site
@@ -164,6 +166,31 @@ x-telegram-api: &telegram-api
   TELEGRAM_API: ${TELEGRAM_API:-http://telegram:8081}
   # The group of the office in which the bot tells about requests.
   TELEGRAM_OFFICE_CHAT: ${TELEGRAM_OFFICE_CHAT:--1000000000001}
+  # The group of those who repair things.
+  TELEGRAM_ALERT_CHAT: ${TELEGRAM_ALERT_CHAT:--1000000000002}
+
+# Keeps copies of everything that is not in this repository, and brings them back. It is root, because
+# it reads what belongs to many, but it cannot write to anything of theirs.
+x-backup: &backup
+  <<: *service
+  image: legal-ops-lab/backup:${VERSION:-dev}
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+
+x-restic: &restic
+  RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-rest:http://vault:8000/lab/}
+  RESTIC_REST_USERNAME: lab
+  # Whoever has this key can read the copies, and without it nobody can.
+  RESTIC_PASSWORD_FILE: /run/secrets/backup_key
+  RESTIC_CACHE_DIR: /work/cache
+  # restic shows the time of its container.
+  TZ: Europe/Kyiv
+
+# Where programs say that they are well. When the watch runs on another computer, its address goes
+# into .env.
+x-signs: &signs
+  WATCH_URL: ${WATCH_URL:-http://watch:8000}
 
 services:
   dns:
@@ -262,7 +289,7 @@ services:
       test:
         - CMD-SHELL
         - |
-          for name in "" www. crm. mail. tasks. outside.; do
+          for name in "" www. crm. mail. tasks. status. outside.; do
               wget -q --no-check-certificate -O /dev/null \
                   "https://$${name}fictio.test:$$HTTPS_PORT/edge-health" || exit 1
           done
@@ -290,13 +317,20 @@ services:
     entrypoint: /databases.sh
     volumes:
       - ./db/databases.sh:/databases.sh:ro
-    secrets: [db_root_password, site_db_password, crm_db_password, tasks_db_password]
+    secrets:
+      - db_root_password
+      - site_db_password
+      - crm_db_password
+      - tasks_db_password
+      - backup_db_password
     depends_on:
       db: {condition: service_healthy}
 
   crm:
     <<: *crm
-    build: crm
+    build:
+      context: crm
+      additional_contexts: {instructions: docs/uk}
     depends_on:
       databases: {condition: service_completed_successfully}
       resolver: {condition: service_healthy}
@@ -414,6 +448,8 @@ services:
       - news_mail_password
       - automation_mail_password
       - tasks_mail_password
+      - watch_mail_password
+      - help_mail_password
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.5"}}
     depends_on:
       ca: {condition: service_healthy}
@@ -471,7 +507,10 @@ services:
 
   tasks:
     <<: *tasks
-    build: tasks
+    build:
+      context: tasks
+      # Its door for signs of life.
+      additional_contexts: {watch: watch}
     volumes:
       - tasks-files:/srv/files
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.9"}}
@@ -496,13 +535,14 @@ services:
     pull_policy: never
     command: [python3, -m, tasks.audit]
     environment:
+      <<: *signs
       SITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
       TASKS_URL: https://tasks.fictio.test:${HTTPS_PORT:-7443}
       WEEK_URL: http://automation:5678/webhook/site-week
       # How often it looks whether somebody waits for an answer.
       ROUND_SECONDS: ${ROUND_SECONDS:-60}
       SSL_CERT_FILE: /run/secrets/ca.crt
-    secrets: [ca.crt, tasks_audit_password, audit_hook_key]
+    secrets: [ca.crt, tasks_audit_password, audit_hook_key, watch_key]
     depends_on:
       tasks-setup: {condition: service_completed_successfully}
       site: {condition: service_healthy}
@@ -510,6 +550,169 @@ services:
     healthcheck:
       <<: *healthcheck
       test: [CMD-SHELL, "find /tmp/last-round -mmin -10 | grep -q ."]
+
+  # Answers colleagues who write to help@ from the instructions in the CRM.
+  assistant:
+    <<: [*service, *internet]
+    build:
+      context: assistant
+      additional_contexts: {watch: watch}
+    image: legal-ops-lab/assistant:${VERSION:-dev}
+    init: true
+    environment:
+      <<: *signs
+      CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
+      SMTP_HOST: smtp.fictio.test
+      ADMINISTRATOR: it@fictio.test
+      # With a name here a language model words the answers, such as gemma4:12b in Ollama on this
+      # computer, see README. Without one the instructions answer in their own words.
+      AI_MODEL: ${AI_MODEL:-}
+      AI_URL: ${AI_URL:-unix:/run/door/model.sock}
+      TZ: Europe/Kyiv
+    volumes:
+      - model-door:/run/door
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    secrets: [ca.crt, assistant_api_key, help_mail_password, ai_key, watch_key]
+    depends_on:
+      crm-setup: {condition: service_completed_successfully}
+      edge: {condition: service_healthy}
+      smtp: {condition: service_healthy}
+      mailboxes: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, "find /tmp/last-look -mmin -5 | grep -q ."]
+
+  # To Ollama, which listens only on this computer itself. Runs when COMPOSE_PROFILES=door is in .env.
+  door:
+    <<: *service
+    image: legal-ops-lab/assistant:${VERSION:-dev}
+    pull_policy: never
+    profiles: [door]
+    init: true
+    network_mode: host
+    command: [python3, -m, assistant.door]
+    volumes:
+      - model-door:/run/door
+    read_only: true
+    cap_drop: [ALL]
+
+  # Looks at everything from outside, as if it ran on another server, and says when something is down.
+  watch:
+    <<: [*service, *internet]
+    build: watch
+    image: legal-ops-lab/watch:${VERSION:-dev}
+    init: true
+    environment:
+      <<: *telegram-api
+      HTTPS_PORT: ${HTTPS_PORT:-7443}
+      DNS_SERVER: ${NETWORK:-10.213.7}.2
+      # How often it looks.
+      WATCH_SECONDS: ${WATCH_SECONDS:-60}
+      # Alerts also go by mail, to an address outside the firm and past the firm's own server.
+      ALERT_SMTP: ${ALERT_SMTP:-outside:1025}
+      ALERT_EMAIL: ${ALERT_EMAIL:-taras@privat.example}
+      # An address that is called once a minute, such as one of healthchecks.io. It notices when
+      # the watch itself is gone.
+      HEARTBEAT_URL: ${HEARTBEAT_URL:-}
+      RUNBOOK_URL: https://github.com/lecorrr/legal-ops-lab/blob/main/docs/runbook.md
+    volumes:
+      - watch-data:/var/lib/watch
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    secrets: [ca.crt, telegram_token, watch_key, watch_mail_password]
+    networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.10"}}
+    # So that a lab which is just starting is not taken for one that is down.
+    depends_on:
+      resolver: {condition: service_healthy}
+      edge: {condition: service_healthy}
+      site: {condition: service_healthy}
+      crm: {condition: service_healthy}
+      webmail: {condition: service_healthy}
+      tasks: {condition: service_healthy}
+      smtp: {condition: service_healthy}
+      mailboxes: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, "find /tmp/last-round -mmin -3 | grep -q ."]
+
+  # Every hour a copy, and once a week a try whether one can be restored.
+  backup:
+    <<: *backup
+    build:
+      context: backup
+      additional_contexts: {watch: watch}
+    environment:
+      <<: [*restic, *signs]
+      BACKUP_MINUTES: ${BACKUP_MINUTES:-60}
+      # With less room than this on the disk somebody is told.
+      DISK_LEAST_GB: ${DISK_LEAST_GB:-3}
+    volumes:
+      - backup-work:/work
+      # For secrets/ and .env, which are not in git.
+      - .:/lab:ro
+      - site-uploads:/data/site-uploads:ro
+      - crm-data:/data/crm-data:ro
+      - crm-custom:/data/crm-custom:ro
+      - crm-client-custom:/data/crm-client-custom:ro
+      - tasks-files:/data/tasks-files:ro
+      - mailboxes:/data/mailboxes:ro
+      - mail-accounts:/data/mail-accounts:ro
+      - webmail-data:/data/webmail-data:ro
+      - automation-data:/data/automation-data:ro
+    # The image of the database server has a volume there, and nobody needs it here.
+    tmpfs: [/tmp, /var/lib/mysql]
+    # It reads the files of everybody, and gives those that it tries out in /work their owners back.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    secrets: [backup_db_password, backup_key, vault_password, watch_key]
+    depends_on:
+      databases: {condition: service_completed_successfully}
+      vault: {condition: service_healthy}
+      watch: {condition: service_healthy}
+      automation: {condition: service_healthy}
+
+  # Another computer, played by another container. What has come here stays as it is.
+  vault:
+    <<: *backup
+    pull_policy: never
+    command: [python3, -m, backup.vault]
+    user: vault
+    environment:
+      <<: [*go, *signs]
+      RESTIC_REPOSITORY: /vault/lab
+      RESTIC_PASSWORD_FILE: /run/secrets/backup_key
+      RESTIC_CACHE_DIR: /tmp/cache
+      TZ: Europe/Kyiv
+    volumes:
+      # A folder on another disk is better: VAULT_DIR in .env, see docs/real-domain.md.
+      - ${VAULT_DIR:-vault-data}:/vault
+    tmpfs: [/tmp, /var/lib/mysql]
+    secrets: [backup_key, vault_password, watch_key]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python3, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz')"]
+
+  # Only for "make restore": the same volumes, open for writing.
+  restore:
+    <<: *backup
+    pull_policy: never
+    profiles: [restore]
+    volumes:
+      - backup-work:/work
+      - ${RESTORE_LAB:-.}:/lab
+      - site-uploads:/data/site-uploads
+      - crm-data:/data/crm-data
+      - crm-custom:/data/crm-custom
+      - crm-client-custom:/data/crm-client-custom
+      - tasks-files:/data/tasks-files
+      - mailboxes:/data/mailboxes
+      - mail-accounts:/data/mail-accounts
+      - webmail-data:/data/webmail-data
+      - automation-data:/data/automation-data
+    tmpfs: [/tmp, /var/lib/mysql]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
 
   # Everybody who has Telegram, played by one person in a browser.
   telegram:
@@ -547,7 +750,7 @@ services:
     image: legal-ops-lab/automation:${VERSION:-dev}
     mem_limit: 1536m
     environment:
-      <<: *telegram-api
+      <<: [*telegram-api, *signs]
       CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
       WEBSITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
       SMTP_HOST: smtp.fictio.test
@@ -576,6 +779,7 @@ services:
       - automation_hook_key
       - automation_mail_password
       - audit_hook_key
+      - watch_key
       - telegram_token
       - telegram_updates_key
     healthcheck:
@@ -614,6 +818,10 @@ volumes:
   automation-data:
   telegram-data:
   tasks-files:
+  watch-data:
+  model-door:
+  backup-work:
+  vault-data:
 
 secrets:
   ca.crt: {file: secrets/ca.crt}
@@ -645,3 +853,11 @@ secrets:
   tasks_mail_password: {file: secrets/tasks_mail_password}
   tasks_audit_password: {file: secrets/tasks_audit_password}
   audit_hook_key: {file: secrets/audit_hook_key}
+  watch_key: {file: secrets/watch_key}
+  watch_mail_password: {file: secrets/watch_mail_password}
+  assistant_api_key: {file: secrets/assistant_api_key}
+  help_mail_password: {file: secrets/help_mail_password}
+  ai_key: {file: secrets/ai_key}
+  backup_db_password: {file: secrets/backup_db_password}
+  backup_key: {file: secrets/backup_key}
+  vault_password: {file: secrets/vault_password}

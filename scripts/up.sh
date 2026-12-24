@@ -8,7 +8,8 @@ scripts/secrets.sh
 # Compose 2 loses the names of the containers when it changes the network under a running lab.
 # Stopping the lab first avoids that, and the data stays.
 config="$(docker compose config)"
-network="$(awk '$1 == "name:" { print $2; exit }' <<< "$config")_default"
+project="$(awk '$1 == "name:" { print $2; exit }' <<< "$config")"
+network="${project}_default"
 addresses="$(awk '$1 == "ip_range:" { print $2; exit }' <<< "$config")"
 
 if current="$(docker network inspect --format '{{json .IPAM.Config}}' "$network" 2> /dev/null)" \
@@ -23,12 +24,15 @@ start=(docker compose up --build --detach --wait --remove-orphans)
 checksum="$(sed -nE "s#^ +(source|file): ($PWD/.*)#\2#p" <<< "$config" | sort --unique \
     | xargs --delimiter '\n' sha256sum | sha256sum)"
 
-if [[ ! -e secrets/.started-with || $(< secrets/.started-with) != "$checksum" ]]; then
+started_with="out/started-with-$project"
+mkdir -p out
+
+if [[ ! -e $started_with || $(< "$started_with") != "$checksum" ]]; then
     start+=(--force-recreate)
 fi
 
 "${start[@]}"
-echo "$checksum" > secrets/.started-with
+echo "$checksum" > "$started_with"
 scripts/addresses.sh
 
 # In a new lab everybody on the list gets their accounts. Later a person decides about changes.

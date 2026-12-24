@@ -20,7 +20,11 @@ HASHES=/srv/mail/.passwords
 DOMAIN=fictio.test
 
 programs() {
-    grep -vE '^[[:space:]]*(#|$)' /etc/mail-programs
+    grep -vE '^[[:space:]]*(#|$)' /etc/mail-programs | awk '{ print $1 }'
+}
+
+programs_that_read() {
+    grep -vE '^[[:space:]]*(#|$)' /etc/mail-programs | awk '$2 == "reads" { print $1 }'
 }
 
 people() {
@@ -86,16 +90,25 @@ without_password_of() {
 passwords() {
     install --directory --mode=755 /run/accounts
 
-    # Only people read mail. Programs send it.
-    awk -F: -v domain="$DOMAIN" 'NR == FNR { is_here[$1] = 1; next }
-        $1 in is_here { print $1 "@" domain ":" $2 }' <(people "$LIST") "$HASHES" \
-        | replace /run/accounts/imap 600 dovecot
+    # People read mail. Most programs only send it.
+    {
+        awk -F: -v domain="$DOMAIN" 'NR == FNR { is_here[$1] = 1; next }
+            $1 in is_here { print $1 "@" domain ":" $2 }' <(people "$LIST") "$HASHES"
+        programs_that_read | passwords_of
+    } | replace /run/accounts/imap 600 dovecot
     {
         cat /run/accounts/imap
-        for name in $(programs); do
-            echo "$name@$DOMAIN:{SHA512-CRYPT}$(openssl passwd -6 -stdin < "/run/secrets/${name}_mail_password")"
-        done
+        comm -23 <(programs | sort) <(programs_that_read | sort) | passwords_of
     } | replace /run/accounts/smtp 600 dovecot
+}
+
+# The names come from the standard input.
+passwords_of() {
+    local name
+
+    while read -r name; do
+        echo "$name@$DOMAIN:{SHA512-CRYPT}$(openssl passwd -6 -stdin < "/run/secrets/${name}_mail_password")"
+    done
 }
 
 end_sessions() {
@@ -143,9 +156,8 @@ addresses() {
 
     install --directory --mode=755 /run/accounts
 
-    while read -r name _; do
-        echo "$name@$DOMAIN exists"
-    done < "$LIST" | replace /run/accounts/mailboxes 644 root
+    sed "s/$/@$DOMAIN exists/" <(people "$LIST") <(programs_that_read) \
+        | replace /run/accounts/mailboxes 644 root
 
     while read -r name others; do
         for other in $others; do

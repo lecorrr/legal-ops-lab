@@ -1,0 +1,155 @@
+# What has to work, in the order in which it is shown. Each section is looked at once a minute, or as
+# often as "every" says, and three failures in a row mean that it is down.
+#
+# "needs" names what it cannot work without. When that is down too, there is one message about the
+# cause and not one for each of them. "first" is where to begin, on the server.
+# The kinds:
+#     page         answers 200, and "has" is in it
+#     letter       a letter from outside reaches a mailbox of the firm within a minute
+#     name         the DNS gives "answer" for the "record" of a name
+#     certificate  each of the servers will show a valid one for a good while
+#     sign         a program says that all is well, not longer than "at_most" ago
+# {port} is ":7443" in the lab and nothing on a real server.
+
+[site]
+name = "Сайт"
+is_public = true
+needs = "edge"
+kind = "page"
+url = "https://www.fictio.test{port}/"
+has = "Fictio"
+means = "Відвідувачі бачать помилку, і нових звернень не буде."
+first = "docker compose logs --tail 50 site db"
+runbook = "a-server-does-not-answer"
+
+[crm]
+name = "CRM"
+is_public = true
+needs = "edge"
+kind = "page"
+url = "https://crm.fictio.test{port}/api/v1/Settings"
+has = "Fictio CRM"
+means = "Юристи не бачать справ. Звернення із сайту чекають і дійдуть самі."
+first = "docker compose logs --tail 50 crm db"
+runbook = "requests-do-not-reach-the-crm"
+
+[mail]
+name = "Пошта"
+is_public = true
+needs = "domain"
+kind = "letter"
+every = "5m"
+means = "Листи від клієнтів не доходять. Вони чекають на серверах тих, хто писав."
+first = "docker compose ps smtp filter mailboxes"
+runbook = "mail-does-not-arrive"
+
+[webmail]
+name = "Пошта в браузері"
+is_public = true
+needs = "edge"
+kind = "page"
+url = "https://mail.fictio.test{port}/"
+has = "Fictio"
+means = "Пошта працює, але відкрити її можна лише в поштовій програмі або на телефоні."
+first = "docker compose logs --tail 50 webmail"
+runbook = "a-server-does-not-answer"
+
+[board]
+name = "Дошка завдань"
+is_public = true
+needs = "edge"
+kind = "page"
+url = "https://tasks.fictio.test{port}/api/v2/info"
+has = "version"
+means = "Підрядники не бачать завдань. Сайт і CRM це не зачіпає."
+first = "docker compose logs --tail 50 tasks db"
+runbook = "a-server-does-not-answer"
+
+[edge]
+name = "Вхід до всіх систем"
+needs = "domain"
+kind = "page"
+url = "https://www.fictio.test{port}/edge-health"
+means = "Не відкривається нічого, що має адресу."
+first = "docker compose logs --tail 50 edge ca"
+runbook = "a-server-does-not-answer"
+
+[domain]
+name = "Домен"
+kind = "name"
+query = "fictio.test"
+record = "MX"
+answer = "smtp.fictio.test"
+means = "Назви фірми ні до чого не ведуть: ні сайт, ні пошта не знаходяться."
+first = "docker compose logs --tail 50 dns"
+runbook = "a-server-does-not-answer"
+
+[certificates]
+name = "Сертифікати"
+needs = "domain"
+kind = "certificate"
+every = "15m"
+servers = ["www.fictio.test{port}", "smtp.fictio.test:465", "imap.fictio.test:993"]
+# They are renewed when half of their life is over.
+at_least_left = 0.4
+means = "За два дні браузери й поштові програми почнуть лякати попередженнями."
+first = "docker compose logs --since 96h ca edge smtp mailboxes | grep -i certificate"
+runbook = "a-certificate-runs-out"
+
+[automation]
+name = "Автоматизація"
+kind = "sign"
+at_most = "15m"
+means = "Офіс не дізнається в Telegram про нові звернення й пропущені строки."
+first = "docker compose logs --tail 50 automation"
+runbook = "telegram-is-silent"
+
+[audit]
+name = "Перевірка сайту"
+needs = "board"
+kind = "sign"
+at_most = "15m"
+means = "Ніхто не перевіряє, чи зроблено завдання підрядників."
+first = "docker compose logs --tail 50 audit"
+runbook = "the-audit-of-the-site-is-silent-or-wrong"
+
+[assistant]
+name = "Помічник"
+kind = "sign"
+at_most = "15m"
+means = "Колеги пишуть на help@, а відповіді немає."
+first = "docker compose logs --tail 50 assistant"
+runbook = "the-assistant-is-silent-or-wrong"
+
+[disk]
+name = "Місце на диску"
+kind = "sign"
+at_most = "15m"
+means = "Коли місце скінчиться, зупиняться бази даних і пошта."
+first = "docker system df"
+runbook = "the-disk-is-full"
+
+[backup]
+name = "Резервні копії"
+kind = "sign"
+at_most = "3h"
+means = "Якщо сервер зламається зараз, усе після останньої копії пропаде."
+first = "docker compose logs --tail 50 backup vault"
+runbook = "backups-stand-still"
+
+[drill]
+name = "Пробне відновлення"
+needs = "backup"
+kind = "sign"
+at_most = "8d"
+means = "Копії є, але невідомо, чи з них можна щось відновити."
+first = "make drill"
+runbook = "backups-stand-still"
+
+[vault]
+name = "Сховище копій"
+kind = "sign"
+at_most = "2d"
+means = "Нові копії надходять, але за старими ніхто не наглядає, і місця меншає."
+first = "docker compose logs --tail 50 vault"
+runbook = "backups-stand-still"

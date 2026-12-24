@@ -274,7 +274,7 @@ def test_the_flows_can_be_changed_only_from_this_computer_and_with_the_password(
         # A browser sends this cookie to "localhost" without TLS too, and httpx does not.
         editor.headers["Cookie"] = signed_in.headers["Set-Cookie"].partition(";")[0]
         flows = editor.get("/rest/workflows").json()["data"]
-        assert len(flows) == 6
+        assert len(flows) == 7
         nodes = {node["name"] for node in editor.get("/types/nodes.json").json()}
     assert "n8n-nodes-base.telegram" in nodes
     programs = {f"n8n-nodes-base.{name}" for name in ("code", "executeCommand", "ssh", "git")}

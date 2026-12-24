@@ -1,8 +1,127 @@
 # From the lab to a real domain
 
 What changes when the firm is real. `example.com.ua` stands for its domain. The lab cannot test
-most of this page, so do one step at a time and look at the result from outside. The lab has no
-backups yet (0.6), and without them no real mail belongs on it.
+most of this page, so do one step at a time and look at the result from outside. Begin with
+[the copies](#the-copies): as long as they are on the same computer, nothing real belongs there.
+
+## The copies
+
+By default the vault is a volume next to everything else. That is enough to try it out, and to bring back
+what somebody has deleted. When the disk breaks, it breaks with it.
+
+### On another disk of this computer
+
+1. A folder for them, which belongs to the user 990, the one inside the container:
+
+```bash
+sudo install --directory --owner 990 --mode 700 /mnt/backup/fictio
+```
+
+2. Take the old copies along:
+
+```bash
+docker compose stop backup vault
+```
+
+```bash
+docker run --rm --volume legal-ops-lab_vault-data:/from:ro --volume /mnt/backup/fictio:/to legal-ops-lab/backup:dev cp --archive /from/. /to
+```
+
+3. In `.env`:
+
+```
+VAULT_DIR=/mnt/backup/fictio
+```
+
+4. `make up`, then `make copies`: the old ones are in the list. Then `make sheet`, which can be written now.
+
+Put the disk into `/etc/fstab`, so that it is there before Docker starts. When it is missing, the backup
+does not begin a new vault in the empty folder. It says so, and the watch tells you.
+
+### On another computer
+
+Better, because a fire, a thief and a program that encrypts everything take both disks. A small one at
+home or a rented one will do, with Docker, this repository and
+[WireGuard](https://www.wireguard.com/quickstart/) between the two. Here `10.8.0.1` is the server, and
+`10.8.0.2` the computer with the vault.
+
+1. On the computer with the vault, copy three files from `secrets/` of the server into a folder `secrets`
+   with the rights 700: `backup_key`, `vault_password` and `watch_key`. Then write a file
+   `compose.override.yaml`:
+
+```yaml
+services:
+  vault:
+    ports: ["10.8.0.2:8000:8000"]
+```
+
+   and one line in `.env`, so that the watch hears about this vault too:
+
+```
+WATCH_URL=http://10.8.0.1:8000
+```
+
+2. Start the vault there, and nothing else:
+
+```bash
+docker compose build backup
+```
+
+```bash
+docker compose up --detach --wait --no-deps vault
+```
+
+3. On the server, `compose.override.yaml` lets the vault speak to the watch:
+
+```yaml
+services:
+  watch:
+    ports: ["10.8.0.1:8000:8000"]
+```
+
+   and `.env` says where the copies go:
+
+```
+BACKUP_REPOSITORY=rest:http://10.8.0.2:8000/lab/
+```
+
+4. `make up`. The new vault is empty, and the backup refuses to fill an empty one without your word:
+
+```bash
+docker compose exec backup rm /work/last-copy
+```
+
+5. `make backup drill sheet`.
+
+Whoever breaks into the server can add copies there, and neither change nor delete one. The computer with
+the vault needs the key as well, because it throws old copies away, so whoever breaks into that one can
+read them. Choose it accordingly.
+
+## The watch
+
+It runs on the same server as everything that it looks at. So it can say that the mail is down, and not that
+the server is.
+
+- **Somebody outside has to miss it.** Make a check at [healthchecks.io](https://healthchecks.io/), which is
+  free for 20 of them, with a period of one minute and a grace time of five. Put its address into `.env` as
+  `HEARTBEAT_URL`. The watch calls there every minute, and when it stops calling you get a mail.
+- **The alerts** go to a group in Telegram and to an address outside the firm, because a server that is down
+  cannot send them to itself:
+
+```
+TELEGRAM_ALERT_CHAT=-1009876543210
+ALERT_EMAIL=you@gmail.com
+ALERT_SMTP=gmail-smtp-in.l.google.com:25
+```
+
+  `ALERT_SMTP` is the server that takes the mail for that address, the `MX` record of its domain. The port
+  25 has to be open for it, and at home it often is not. Then Telegram has to do.
+- `status.example.com.ua` has a line of its own in the SPF record, because the watch writes to the firm from
+  there, as any stranger would.
+- The page for colleagues is behind the same Caddy as the site. When Caddy is down, it is down as well, and
+  the alert comes all the same.
+- Everything else about a check is in `watch/checks.toml`: what is looked at, what it means when it fails,
+  and where to begin.
 
 ## The DNS
 
@@ -140,7 +259,7 @@ and `protocols` in `edge/Caddyfile`. Phones on a bad connection gain most.
 - In `compose.yaml`, `127.0.0.1:` goes from the ports of `edge`, `smtp` gets the ports 25 and 465,
   and `mailboxes` gets 993. Everything else stays closed.
 - The services `dns`, `ca` and `outside` go, with the lines `dns: *dns`. The containers then ask the
-  resolver of the server.
+  resolver of the server. `DNS_SERVER` of `watch` gets the address of the name server that has the zone.
 
 ## Certificates
 

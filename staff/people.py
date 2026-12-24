@@ -26,7 +26,8 @@ SITE_ROLES = ("administrator", "editor", "author", "contributor")
 
 # Accounts of programs, and the ones for emergencies.
 RESERVED_LOGINS = (
-    "admin", "audit", "automation", "crm", "news", "site", "system", "tasks", "website"
+    "admin", "assistant", "audit", "automation", "backup", "crm", "help", "news", "site", "system",
+    "tasks", "watch", "website"
 )  # fmt: skip
 
 _CRM_SETUP = Path(__file__).parents[1] / "crm/module/Resources/setup"

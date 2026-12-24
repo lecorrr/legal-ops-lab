@@ -3,6 +3,8 @@
 # already there are left alone, so it is safe to run again. The passwords of people are not
 # among them: "make staff" makes those of the mailboxes, and the others are chosen by their owners.
 #
+# With the word "new" it first deletes whatever can be made anew at any time, for "make new-secrets".
+#
 # The files are readable by everyone because the containers read them under other user ids;
 # the folder itself is closed to other users of this machine.
 set -euo pipefail
@@ -13,14 +15,28 @@ mkdir -p secrets
 chmod 700 secrets
 cd secrets
 
+# With these somebody signs in, and "make up" tells a new one to everybody who needs it.
+renewable=(
+    site_db_password crm_db_password tasks_db_password backup_db_password
+    crm_admin_password site_admin_password automation_password tasks_audit_password
+    site_mail_password crm_mail_password news_mail_password automation_mail_password
+    tasks_mail_password watch_mail_password help_mail_password
+    website_api_key website_api_secret automation_api_key assistant_api_key
+    automation_hook_key audit_hook_key telegram_updates_key watch_key
+    tasks_key webmail_key
+)
+# With these something was written that has to stay readable: requests that wait on the site, the keys
+# inside n8n, links in old letters, the copies. The rest is set when a database is created, or
+# elsewhere. The runbook says how to change each of them.
+lasting=(site_salt automation_key news_key backup_key vault_password db_root_password telegram_token)
+
+if [[ ${1-} == new ]]; then
+    rm -f "${renewable[@]}"
+fi
+
 generated=0
 
-for name in db_root_password site_db_password crm_db_password crm_admin_password \
-    site_admin_password site_salt site_mail_password crm_mail_password news_mail_password \
-    news_key automation_mail_password automation_password automation_key automation_api_key \
-    automation_hook_key website_api_key website_api_secret webmail_key telegram_token \
-    telegram_updates_key tasks_key tasks_db_password tasks_mail_password tasks_audit_password \
-    audit_hook_key; do
+for name in "${renewable[@]}" "${lasting[@]}"; do
     if [[ ! -s $name ]]; then
         # The CRM has no room for a longer news_key, and 128 bits are plenty for all of them.
         openssl rand -hex 16 > "$name"
@@ -39,6 +55,9 @@ if [[ ! -s ca.key || ! -s ca.crt ]]; then
     chmod 644 ca.key
     generated=$((generated + 1))
 fi
+
+# Of a language model that somebody else runs. Empty is right for one on this computer.
+touch ai_key
 
 # The key that signs the firm's mail. The zone shows the public half.
 if [[ ! -s dkim.key ]]; then

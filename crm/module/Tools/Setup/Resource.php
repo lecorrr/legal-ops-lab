@@ -13,6 +13,7 @@ use RuntimeException;
 final class Resource
 {
     private const DIRECTORY = __DIR__ . '/../../Resources/setup';
+    private const INSTRUCTIONS = '/srv/instructions';
 
     /**
      * @return array<mixed>
@@ -26,6 +27,12 @@ final class Resource
     public static function text(string $path): string
     {
         return self::read(self::DIRECTORY . "/$path");
+    }
+
+    /** One of the files in docs/uk, which the image has with it. */
+    public static function instruction(string $name): string
+    {
+        return self::read(self::INSTRUCTIONS . "/$name.md");
     }
 
     public static function variable(string $name): string

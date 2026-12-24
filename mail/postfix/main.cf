@@ -36,6 +36,9 @@ smtpd_helo_required = yes
 smtpd_helo_restrictions = reject_invalid_helo_hostname, reject_non_fqdn_helo_hostname
 smtpd_sender_restrictions = reject_non_fqdn_sender, reject_unknown_sender_domain
 smtpd_relay_restrictions = reject_unauth_destination
+# The assistant tells what is in the firm's instructions, so it does not talk to strangers.
+smtpd_recipient_restrictions = check_recipient_access inline:{
+    { help@$mydomain = 550 5.7.1 Only colleagues can ask here, with their own mailbox } }
 smtpd_sender_login_maps = texthash:/run/accounts/senders
 smtpd_sasl_type = dovecot
 smtpd_sasl_path = /run/mail/auth

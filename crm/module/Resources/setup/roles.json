@@ -39,7 +39,15 @@
             "Campaign": {"create": "yes", "read": "all", "edit": "all", "delete": "all"},
             "TargetList": {"create": "yes", "read": "all", "edit": "all", "delete": "no"},
             "EmailTemplate": {"create": "yes", "read": "all", "edit": "all", "delete": "all"},
-            "TelegramReader": {"create": "no", "read": "all", "edit": "all", "delete": "all"}
+            "TelegramReader": {"create": "no", "read": "all", "edit": "all", "delete": "all"},
+            "KnowledgeBaseArticle": {"create": "yes", "read": "all", "edit": "all", "delete": "no", "stream": "no"},
+            "KnowledgeBaseCategory": {"create": "no", "read": "all", "edit": "no", "delete": "no"}
+        }
+    },
+    {
+        "name": "Assistant",
+        "data": {
+            "KnowledgeBaseArticle": {"create": "no", "read": "all", "edit": "no", "delete": "no", "stream": "no"}
         }
     },
     {
@@ -95,7 +103,9 @@
             "PracticeArea": {"create": "no", "read": "all", "edit": "no", "delete": "no"},
             "Task": {"create": "yes", "read": "own", "edit": "own", "delete": "own", "stream": "own"},
             "Meeting": {"create": "yes", "read": "own", "edit": "own", "delete": "own", "stream": "own"},
-            "Call": {"create": "yes", "read": "own", "edit": "own", "delete": "own", "stream": "own"}
+            "Call": {"create": "yes", "read": "own", "edit": "own", "delete": "own", "stream": "own"},
+            "KnowledgeBaseArticle": {"create": "no", "read": "all", "edit": "no", "delete": "no", "stream": "no"},
+            "KnowledgeBaseCategory": {"create": "no", "read": "all", "edit": "no", "delete": "no"}
         }
     }
 ]

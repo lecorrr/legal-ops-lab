@@ -29,3 +29,15 @@ GRANT ALL PRIVILEGES ON $name.* TO '$name'@'%';
 SQL
     echo "database $name is ready"
 done
+
+# For the backup, which only reads. MariaDB shows triggers and events to nobody without the rights to
+# them.
+password="$(secret backup_db_password)"
+
+mariadb --host=db --user=root <<SQL
+CREATE USER IF NOT EXISTS 'backup'@'%';
+ALTER USER 'backup'@'%' IDENTIFIED BY '$password';
+$(for name in site crm tasks; do
+    echo "GRANT SELECT, SHOW VIEW, SHOW CREATE ROUTINE, TRIGGER, EVENT ON $name.* TO 'backup'@'%';"
+done)
+SQL

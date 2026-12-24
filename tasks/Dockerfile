@@ -14,6 +14,7 @@ RUN apt-get update \
 COPY --from=vikunja /app/vikunja/vikunja /usr/local/bin/
 COPY config.yml /etc/vikunja/
 COPY . /srv/tasks/
+COPY --from=watch __init__.py sign.py /srv/watch/
 
 WORKDIR /srv
 USER tasks

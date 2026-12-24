@@ -35,8 +35,12 @@ class Programs
             yield 'API user for the website';
         }
 
-        if ($this->automation()) {
+        if ($this->withKey(ProgramsDoTheirWork::AUTOMATION, 'Automation', 'LEGAL_AUTOMATION_API_KEY_FILE')) {
             yield 'API user for the automation';
+        }
+
+        if ($this->withKey(ProgramsDoTheirWork::ASSISTANT, 'Assistant', 'LEGAL_ASSISTANT_API_KEY_FILE')) {
+            yield 'API user for the assistant';
         }
 
         if ($this->hooks->ensure(Resource::variable('LEGAL_HOOK_URL'), Resource::secret('LEGAL_HOOK_KEY_FILE'))) {
@@ -62,11 +66,11 @@ class Programs
         return true;
     }
 
-    private function automation(): bool
+    private function withKey(string $name, string $role, string $keyVariable): bool
     {
-        [, $isChanged] = $this->user(ProgramsDoTheirWork::AUTOMATION, 'Automation', [
+        [, $isChanged] = $this->user($name, $role, [
             'authMethod' => 'ApiKey',
-            'apiKey' => Resource::secret('LEGAL_AUTOMATION_API_KEY_FILE'),
+            'apiKey' => Resource::secret($keyVariable),
         ]);
 
         return $isChanged;

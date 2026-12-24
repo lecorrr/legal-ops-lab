@@ -1,7 +1,10 @@
-# Programs that send mail and have nobody who reads it. Each has its password in
-# secrets/NAME_mail_password. The mailboxes of people come from staff/people.toml.
+# Programs that send mail. Each has its password in secrets/NAME_mail_password. With "reads" after the
+# name it has a mailbox as well; the others have nobody who reads. The mailboxes of people come from
+# staff/people.toml.
 site
 crm
 news
 automation
 tasks
+watch reads
+help reads

@@ -5,8 +5,9 @@ from typing import Any
 
 from lab import MAIL_OUTSIDE, client, wait_for
 
-# The group of the office, as in compose.yaml.
+# The groups of the office and of those who repair things, as in compose.yaml.
 OFFICE = -1000000000001
+TECHNICIANS = -1000000000002
 
 type Message = dict[str, Any]
 
@@ -21,6 +22,11 @@ def messages(chat: int) -> list[Message]:
 def office_reads(text: str) -> list[str]:
     """The messages in the group of the office with this text."""
     return [message["text"] for message in messages(OFFICE) if text in message["text"]]
+
+
+def technicians_read(text: str) -> list[str]:
+    """The messages in the group of those who repair things, with this text."""
+    return [message["text"] for message in messages(TECHNICIANS) if text in message["text"]]
 
 
 class Phone:

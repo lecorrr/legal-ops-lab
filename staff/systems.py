@@ -246,6 +246,7 @@ SYSTEMS: tuple[System, ...] = (
             "admin": "for emergencies, password in secrets/crm_admin_password",
             "website": "for the website, which may only add inquiries",
             "automation": "for n8n, which sees no names of clients",
+            "assistant": "for the assistant, which reads the instructions and nothing else",
         },
         command=("--user", "www-data", "crm", "bin/command", "legal:staff"),
         account_of=_in_the_crm,

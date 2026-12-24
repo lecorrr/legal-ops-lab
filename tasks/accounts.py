@@ -22,6 +22,10 @@ from tasks.board import AUDITOR, find_board, read_plan
 
 URL = "http://tasks:3456"
 
+# Now and then the program is done before it can tell others about it. In a program that ends right
+# after its work there is nobody to tell.
+NO_FAULT = "event system not initialized"
+
 
 class AccountError(Exception):
     """What was asked for cannot be done."""
@@ -54,7 +58,8 @@ def vikunja(*command: str, password: str = "", sends_mail: bool = True) -> str:
         os.close(theirs)
 
     # A letter that could not be sent is only in its log, and the program ends as if it had been.
-    if problems := re.findall(r'level=ERROR msg="(.*)"$', log, re.MULTILINE):
+    said = re.findall(r'level=ERROR msg="(.*)"$', log, re.MULTILINE)
+    if problems := [each for each in said if NO_FAULT not in each]:
         raise AccountError(f"vikunja {' '.join(command[:2])}: {'; '.join(problems)}")
     if process.returncode != 0:
         raise AccountError(f"vikunja {' '.join(command[:2])}: {log.strip() or answer.strip()}")

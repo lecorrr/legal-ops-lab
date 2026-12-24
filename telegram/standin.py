@@ -11,7 +11,7 @@ import os
 import re
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -81,7 +81,7 @@ def chat_from(saved: Json) -> Chat:
 
 
 class Telegram:
-    def __init__(self, memory: Path, office_chat: int) -> None:
+    def __init__(self, memory: Path, groups: Mapping[int, str]) -> None:
         self.chats: dict[int, Chat] = {}
         self.updates: list[Json] = []
         self.changed = Condition()
@@ -95,8 +95,9 @@ class Telegram:
         else:
             self.add_person("Анна")
             self.add_person("Богдан")
-        if office_chat not in self.chats:
-            self.chats[office_chat] = Chat(office_chat, "Fictio: звернення", is_group=True)
+        for number, name in groups.items():
+            if number not in self.chats:
+                self.chats[number] = Chat(number, name, is_group=True)
 
     def _number(self) -> int:
         self._last_number += 1
@@ -363,7 +364,11 @@ def _button(text: str, name: str = "", value: str = "") -> str:
 
 def main() -> None:
     Handler.token = Path("/run/secrets/telegram_token").read_text(encoding="utf-8").strip()
-    Handler.telegram = Telegram(MEMORY, int(os.environ["TELEGRAM_OFFICE_CHAT"]))
+    groups = {
+        int(os.environ["TELEGRAM_OFFICE_CHAT"]): "Fictio: звернення",
+        int(os.environ["TELEGRAM_ALERT_CHAT"]): "Fictio: техніка",
+    }
+    Handler.telegram = Telegram(MEMORY, groups)
     print(f"standing in for Telegram on port {PORT}", flush=True)
     ThreadingHTTPServer(("", PORT), Handler).serve_forever()
 

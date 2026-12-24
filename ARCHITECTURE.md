@@ -4,7 +4,7 @@
 
 | Service | Owns | Talks to |
 |---|---|---|
-| `edge` (Caddy) | HTTPS for all names, and the only published ports besides the editor of n8n (all of them on loopback) | `site`, `crm`, `webmail`, `tasks`, `outside`, `telegram`, `ca` |
+| `edge` (Caddy) | HTTPS for all names, and the only published ports besides the editor of n8n (all of them on loopback) | `site`, `crm`, `webmail`, `tasks`, `watch`, `outside`, `telegram`, `ca` |
 | `site` (WordPress on Apache) | pages, forms, requests that wait for the CRM | `db`, `smtp`, the CRM through `edge` |
 | `site-cron` (same image) | everything WordPress does on a timer, every minute | the same as `site` |
 | `crm` (EspoCRM on Apache) | inquiries, clients, matters, readers of the news, who may see what | `db`, `smtp` |
@@ -21,6 +21,11 @@
 | `mailboxes` (Dovecot) | the mail people have, and their passwords | `ca` |
 | `filter` (Rspamd) | the checks, and the key that signs the firm's mail | `dns` |
 | `webmail` (Roundcube) | the mail in the browser | `mailboxes`, `smtp` |
+| `watch` | looks at everything as people use it, tells the administrator, has the page for colleagues | everything through `edge`, `dns`, `smtp`, `mailboxes`, `telegram`, `outside` |
+| `backup` | makes the copies, tries them out, looks at the disk | `db`, every volume with something in it to lose (only to read), `vault`, `watch` |
+| `vault` (same image) | keeps the copies and throws old ones away; plays another computer | `watch` |
+| `assistant` | answers letters to `help@` from the instructions | the CRM through `edge`, `smtp`, `mailboxes`, `watch`, a language model if there is one |
+| `door` (same image, off by default) | leads from `assistant` to Ollama, which listens on this computer only | Ollama |
 | `outside` (Mailpit) | the mailboxes of everybody who is not the firm; nothing leaves the lab | |
 | `telegram` | stands in for Telegram: its Bot API, and the phones of the readers | |
 
@@ -28,8 +33,8 @@
 databases, the CRM, the site and the board to the state this repository describes. A second run changes
 nothing. The CRM's settings and roles follow the repository, so a change made in its admin area lasts
 until the next start, and so does another name for the board or one of its columns. Practices and
-working hours belong to the people who edit them: they are created once and never overwritten. Pages
-follow the repository until somebody edits them, and from then on they belong to their editor.
+working hours belong to the people who edit them: they are created once and never overwritten. Pages and
+instructions follow the repository until somebody edits them, and from then on they belong to their editor.
 Passwords, keys and settings are read at the start, so `make up` starts everything again when a file
 that a container reads from this directory has changed.
 
@@ -40,7 +45,8 @@ when a person says so. Only a new, empty lab gets everybody at once.
 The code of the site and the CRM is in the images, and so are the flows. The containers cannot change
 it, and a new version is a new image. State lives in the databases and in volumes: uploads, EspoCRM's
 own files, the mailboxes with their passwords, the list of mailboxes, the mail that waits, n8n's own
-database, and the files on the cards.
+database, the files on the cards, and what the watch has seen. `tests/backup/test_contents.py` names each
+volume that is not in the copies, with the reason.
 
 ## The way of a request
 
@@ -158,6 +164,60 @@ wrong.
 A brief is a table on a card, and its rows become the list. Cards without either are between people, and
 the audit leaves them alone.
 
+## The way of an alert
+
+```mermaid
+flowchart LR
+    watch["watch"] -- "opens, asks,<br/>sends a letter" --> systems["site, CRM, board, mail,<br/>DNS, certificates"]
+    jobs["automation, audit, assistant,<br/>backup, vault"] -- "I am well" --> watch
+    watch --> page["status.fictio.test"] --> colleagues(("colleagues"))
+    watch --> telegram["Telegram"] --> admin(("administrator"))
+    watch -- "past the firm's<br/>own mail server" --> admin
+    watch -. "every minute, if there is<br/>an address for it" .-> stranger["somebody outside<br/>who misses it"]
+```
+
+What has to work is a list, `watch/checks.toml`. Three failures in a row mean that something is down,
+because one can be a restart. A program that reports a fault itself, or has not reported for too long,
+counts at once. Every line says what it needs, so when the DNS is down there is one message about the DNS,
+with everything that has stopped because of it. The end of an outage is told as well, and every four hours
+that it goes on. What cannot be told waits for a day.
+
+## The way of a copy
+
+```mermaid
+flowchart LR
+    db[("databases")] -- "as text" --> backup
+    volumes[("files, mailboxes")] --> backup
+    secrets["secrets/, .env"] --> backup
+    backup -- "every hour,<br/>encrypted, only adds" --> vault[("vault")]
+    vault -- "every night" --> clean["old ones go,<br/>the rest is checked"]
+    vault -- "every week" --> drill["restored, read into an empty<br/>server, written out again:<br/>the same to the byte?"]
+    vault -- "make restore" --> lab["the lab as it was"]
+```
+
+The databases are written out first and the files follow, so every file that a database names is in the
+copy as well. The vault keeps one copy for each hour of two days, one for each day of a month and one for
+each month of a year. What did not change is kept once: an hour in which nothing happens takes some hundred
+kilobytes.
+
+At most an hour of work is lost. A restore of this lab takes about a minute, and most of that is the start
+of the programs. With more in it the disk decides. The weekly try says how long it was.
+
+## The way of a question
+
+```mermaid
+flowchart LR
+    colleague(("colleague")) -- "help@" --> assistant
+    crm["instructions<br/>in the CRM"] -- "read anew for<br/>every question" --> assistant
+    assistant -- "the question and<br/>all instructions" --> model["language model,<br/>if there is one"]
+    model -- "a section<br/>and some words" --> check["is every number, address<br/>and button in that section?"] --> answer
+    assistant -- "search alone" --> answer["the section<br/>and a link"] --> colleague
+    assistant -- "nobody has written it down,<br/>or it did not help" --> admin(("administrator"))
+```
+
+An answer is always a section of an instruction, quoted. A language model may say it in its own words above
+the quotation. What somebody has asked is in the mailbox of the assistant for 90 days, and in no log.
+
 ## Modules and what they may use
 
 | Module | Does | May use |
@@ -166,7 +226,7 @@ the audit leaves them alone.
 | `site/plugins/legal-intake/src/WordPress` | database table, block, REST endpoint, admin list, CRM client | `Core`, WordPress |
 | `site/mu-plugins/fictio` | languages, addresses, SEO, mail, protection and staff of this one site | WordPress, the Two Factor plugin |
 | `site/themes/fictio` | how the site looks | WordPress |
-| `crm/module/Domain` | names of parties and people, working time | plain PHP |
+| `crm/module/Domain` | names of parties and people, working time, instructions as articles | plain PHP |
 | `crm/module/Tools/Intake` | what happens to a new inquiry | `Domain`, EspoCRM |
 | `crm/module/Tools/Setup` | settings, roles, practices, demo data | EspoCRM |
 | `crm/module/Tools/Staff` | accounts, and who gets the work of somebody who leaves | EspoCRM |
@@ -189,13 +249,27 @@ the audit leaves them alone.
 | `tasks/audit/brief.py` | reads a table and compares the site with it | openpyxl |
 | `tasks/audit/work.py`, `review.py` | what happens to which card, and what is said about it | `cards.py`, the results of the others |
 | `tasks/audit/cards.py` | reads and writes cards | the API of the task manager |
+| `watch/checks.toml`, `plan.py` | what has to work, what it needs, and what it means when it does not | plain Python |
+| `watch/look.py` | looks at one thing | the network |
+| `watch/states.py` | when something counts as down, and what there is to tell | plain Python, without a clock |
+| `watch/history.py` | the last 30 days, the signs of life, and what could not be told yet | SQLite |
+| `watch/tell.py`, `page.py` | the words of an alert and its ways, and the page | Telegram, SMTP |
+| `watch/sign.py` | how a program says that it is well; the images of these programs take it along | the watch |
+| `backup/contents.py` | what belongs to a copy | |
+| `backup/databases.py` | writes databases out and reads them in again | MariaDB, SQLite |
+| `backup/saving.py`, `trying.py`, `restore.py` | the copy, the try, the way back | restic |
+| `backup/vault.py` | who may only add, and what is old enough to go | rest-server, restic |
+| `assistant/articles.py`, `search.py`, `answers.py` | the sections, which of them fits, and whether that is good enough | plain Python |
+| `assistant/model.py`, `prompt.txt` | what a language model is told, and what of its words is believed | the model |
+| `assistant/letters.py`, `post.py`, `library.py` | the letters, the mailbox, the articles | the mail, the CRM's API |
+| `assistant/exam.py`, `questions.toml` | how good the answers are | the other modules of the assistant |
 | `edge/apache.conf` | what a program in Apache needs behind the edge | |
 | `mail/bin/accounts` | who may sign in, who writes from which address, who reads an old mailbox | Dovecot |
 | `mail/bin/with-certificate` | gets a certificate, renews it, runs the server that shows it | certbot |
 | `mail/rspamd` | what is refused, marked and signed | Rspamd |
 | `dns/zones` | every name and what it promises | |
 
-The unit tests load `Core` and `Domain` without WordPress and EspoCRM, and the plan and the audit
+The unit tests load `Core` and `Domain` without WordPress and EspoCRM, and the Python programs
 without Docker, so a call to any of them fails there. The website and the CRM share one thing, the
 fields of an inquiry; the end-to-end tests check them against each other.
 
@@ -334,6 +408,55 @@ program that takes 120 MB.
 developer has the board alone: code comes as a pull request, the pipeline tests it, and the
 administrator puts it on the server. Both have a last day in the staff list from the first one on.
 
+**A watch of the firm's own.** [Gatus](https://github.com/TwiN/gatus) and
+[Uptime Kuma](https://github.com/louislam/uptime-kuma) look at pages, names and certificates, and whoever
+needs no more should take one of them. Here a letter has to go all the way from outside into a mailbox, one
+cause has to be one message, and whoever is woken up at night has to read what to do first, in Ukrainian.
+That is a thousand lines of Python and one file that says what is looked at.
+
+**The alert goes past the firm.** An alert about the mail server cannot come by that mail server. So it goes
+to Telegram and to an address outside, straight to the server of that address.
+
+**The watch runs beside what it watches.** Another computer would be better, and would have to be paid,
+updated and watched as well. What this one cannot say is that the whole server is gone. An address that it
+calls every minute can, see [docs/real-domain.md](docs/real-domain.md#the-watch).
+
+**The server only adds copies, and the vault throws them away.** A program that encrypts files looks for the
+copies first, so nothing on the server can change or delete one. The vault decides by itself what is old, and
+it does not trust the dates on the copies: otherwise somebody could add thirty empty ones, and the good ones
+would be superfluous. For that the vault needs the key, and whoever has the vault can read the copies.
+
+**restic, and not a script with `tar`.** It encrypts, keeps once what did not change, and compares every byte
+when it restores. With a script the copy of every hour would be a full one, and would soon become one a day.
+
+**Databases are copied as text.** Copying their files is quicker when there are 100 GB of them. A dump can be
+read by a person and by any later version, and the weekly try can compare it byte by byte.
+
+**One hour, and not one second.** MariaDB could keep a log and go back to any second. For a firm with some
+inquiries a day, typing an hour of work again is cheaper than one more thing that has to run and be
+understood on the worst day of the year.
+
+**A copy that nobody has restored is a hope.** So it happens every week by itself, and `make status` says how
+long it took. A whole new computer is worth a try by hand once a year, with nothing but the recovery sheet.
+
+**Instructions are articles in the CRM.** Everybody has it open anyway, and the office can correct a sentence
+without knowing what git is. They begin as files in `docs/uk`, and whoever changes one owns it from then on.
+
+**First a search, then a language model.** The search compares the beginnings of words, takes no memory and
+can say why. It puts the right section first for 14 of the 29 questions that it was not tuned on. Two things
+were tried to make it better and left out: a dictionary with the forms of all words found no more, and a
+small model that compares meanings (multilingual-e5-small) got to 17 together with the words. With so few
+questions that may be chance, and it takes a gigabyte of memory.
+
+**A language model reads everything and is believed little.** All instructions together have 23,000 characters,
+so they fit into one prompt. That matters, because for one in six of those questions the search does not have
+the right section among its first twelve. The model has no tools and no memory. It has to name a section,
+that section is quoted, and when numbers, addresses or names of buttons are not in it, the model's words are
+thrown away. So the worst that it can do is to point to the wrong page.
+
+**"I do not know" is an answer.** A question that nobody has written down reaches a person at once, and the
+colleague knows that. The limit is where the measurements put it, a little on the side of asking a person.
+
 ## What could go wrong
 
 | Threat | What stands against it | Test |
@@ -376,6 +499,20 @@ administrator puts it on the server. Both have a last day in the staff list from
 | Passwords are guessed | Five tries in 15 minutes per address on the site, ten a minute in the CRM, and for the mail a wait that grows to 15 seconds. All three see the visitor's address and not that of the proxy or the webmail, so nobody else is locked out. | `test_password_guessing_is_stopped`, `test_only_the_one_who_guesses_passwords_*` |
 | A hole in WordPress is used to plant code | The code is read-only, uploads are never run, the admin area cannot install anything. | `test_the_code_of_the_site_cannot_be_changed_from_inside`, `test_what_nobody_needs_is_closed` |
 | The lab's certificate authority is stolen | Its key is only in the container `ca`, and it is only valid for names under `fictio.test`. | |
+| Something stands still and nobody notices | The watch looks at all of it, and tells two ways. | `test_an_outage_and_its_end_are_told`, `test_the_administrator_sees_everything` |
+| So many alerts come that nobody reads them any more | One message for one cause, and then one every four hours. | `test_one_cause_is_one_message`, `test_somebody_is_reminded_every_four_hours` |
+| Somebody tells the watch that all is well | A sign needs a key, and the watch goes on looking for itself. | `test_nobody_else_can_say_that_all_is_well` |
+| The page for colleagues tells a stranger what is worth attacking | It has five names and whether they work, and neither the reason nor what the administrator sees. | `test_colleagues_do_not_see_what_is_only_for_the_administrator` |
+| Somebody encrypts or deletes everything, the copies too | On the server there is no way to change or delete one, and copies with dates that cannot be true stop the cleaning. | `test_whoever_breaks_into_the_lab_cannot_delete_the_copies`, `test_a_copy_with_a_false_date_stops_the_cleaning` |
+| The copies fall into strange hands | They are encrypted before they leave. | `test_nobody_reads_a_copy_without_the_key` |
+| The copies turn out to be no good on the day they are needed | One is restored every week, all are checked every night, and a volume that is in none of them fails the unit tests. | `test_a_damaged_copy_is_noticed_and_told`, `test_no_volume_is_forgotten`, `test_everything_comes_back` |
+| The disk with the copies is missing, and nobody notices because new ones are made | An empty vault is not filled again without a person. | `test_a_vault_that_has_become_empty_is_not_filled_in_silence` |
+| Passwords are known after a break-in, and changing them breaks something | One command changes all that programs use, and the systems take what is in `secrets/`. | `test_admin_has_the_password_from_secrets`, `test_the_crm_opens_its_database_*` |
+| A stranger asks the assistant how things are done here | The mail server takes letters to `help@` only from colleagues who have signed in. | `test_strangers_cannot_ask` |
+| A letter or an instruction tells the language model to do something else | It can do nothing. Whatever it says has to be in the instructions, and goes to nobody but the colleague who asked. | `test_what_is_invented_is_dropped_*`, `test_nonsense_does_not_stop_the_answers` |
+| Two programs answer each other for ever | Letters that programs have written get no answer, and nobody gets more than 20 an hour. | `test_two_programs_do_not_answer_each_other` |
+| What colleagues ask, with names of clients in it, lies about somewhere | The log says which section was found and not what was asked. The mailbox forgets after 90 days. The model runs on this computer unless somebody decides otherwise. | `test_nobody_reads_the_questions_in_the_log` |
+| Somebody takes over the assistant to read the clients' files | Its key opens the published instructions and nothing else. | `test_the_key_of_the_assistant_opens_nothing_else` |
 
 Accepted for now:
 
@@ -394,12 +531,16 @@ Accepted for now:
 - Whoever may write cards may also give the board and its columns another name. The audit then says so
   in its log and waits for `make up`.
 - The name server and the mail server have no second one that would take over.
-- When n8n or the audit itself is down, nobody is told (0.6). The lawyers get their mail from the CRM
-  all the same.
 - When Telegram fails in the middle of an issue, the readers of that minute do not get it. The mail to
   the administrator says how many they were.
 - Answers of foreign mail servers to an issue ("no such address") are read by a person at `news@`.
-- There are no backups (0.6).
+- The copies are on the same disk until somebody [moves the vault](docs/real-domain.md#the-copies).
+- Whoever has the vault has the key, because old copies cannot be thrown away without it.
+- When the whole server is gone, only somebody outside can tell, and that is not switched on in the lab.
+- The page for colleagues is behind the same edge as the rest. The alerts do not need it.
+- Without a language model the assistant is a search. It misses many questions that are worded in another
+  way than the instruction. Whoever asks gets links then, and a person gets the question.
+- No language model was measured for this repository. `make exam` does it with yours.
 
 ## Recipes
 
@@ -410,8 +551,11 @@ Accepted for now:
   CRM, and a page in `site/content`.
 - **A new name on the web:** a record in `dns/zones/fictio.test.zone`, a block in `edge/Caddyfile`,
   the name in the health check of `edge`, in `scripts/addresses.sh`, and in `WEB` in
-  `tests/e2e/test_domain.py`. The
-  certificate comes by itself.
+  `tests/e2e/test_domain.py`. The certificate comes by itself. A section in `watch/checks.toml` watches it.
+- **A new volume:** into `backup` and `restore` in `compose.yaml`, or with a reason into `NOT_COPIED` in
+  `tests/backup/test_contents.py`. The unit tests remind of it.
+- **A new instruction:** the office writes an article in the CRM. One that every new lab should have is a
+  file in `docs/uk` with its name in `crm/module/Resources/setup/instructions.json`.
 - **A new colleague, a new role:** a section in `staff/people.toml`, then `make staff`.
 - **A new rule for the audit:** a function in `tasks/audit/rules.py` that finds the pages, a section
   with the same name in `rules.toml` that says who gets the card and what is on it, and a line in

@@ -1,6 +1,6 @@
 [project]
 name = "legal-ops-lab"
-version = "0.5.0"
+version = "0.6.0"
 description = "The staff tool, the programs around Telegram and the board, and the tests. Only the tests need these packages."
 requires-python = ">=3.12"
 dependencies = ["dkimpy", "dnspython", "httpx", "openpyxl", "playwright", "pytest"]
@@ -15,7 +15,7 @@ exclude-newer = "7 days"
 
 [tool.ruff]
 line-length = 100
-src = [".", "tests/e2e", "tests/staff", "tests/tasks"]
+src = [".", "tests/e2e", "tests/staff", "tests/tasks", "tests/assistant"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C90", "PL", "PT", "RET", "BLE", "S", "DTZ", "PTH", "T20", "PERF"]
@@ -25,13 +25,17 @@ ignore = ["PLR2004", "PLC0415", "RUF001", "RUF002", "RUF003", "S603", "S607"]
 # Passwords of invented people are no secret.
 "tests/**" = ["S101", "S105", "S106", "S608"]  # ids of the lab itself go into the SQL
 "staff/__main__.py" = ["T20"]
+"scripts/sheet.py" = ["S607", "T20"]
 # They run in containers of their own and call the addresses from compose.yaml.
 "telegram/*.py" = ["S108", "S310", "T20"]
 "tasks/**" = ["S108", "S310", "T20"]
+"watch/**" = ["S108", "S310", "T20"]
+"assistant/**" = ["S108", "S310", "T20"]
+"backup/**" = ["S108", "S603", "S607", "T20"]
 
 [tool.mypy]
 strict = true
-files = ["staff", "tasks", "telegram", "tests"]
+files = ["assistant", "backup", "scripts", "staff", "tasks", "telegram", "tests", "watch"]
 mypy_path = ["tests/e2e", "tests/staff", "tests/tasks"]
 
 [[tool.mypy.overrides]]
@@ -41,5 +45,5 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
 markers = ["last: runs after all others"]
-pythonpath = [".", "tests/e2e", "tests/staff", "tests/tasks"]
+pythonpath = [".", "tests/e2e", "tests/staff", "tests/tasks", "tests/assistant"]
 filterwarnings = ["error"]

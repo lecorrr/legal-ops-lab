@@ -22,9 +22,11 @@ class Setup
         private Records $records,
         private Config $config,
         private ConfigWriter $configWriter,
+        private Administrator $administrator,
         private MailAccounts $mailAccounts,
         private Programs $programs,
         private News $news,
+        private Knowledge $knowledge,
         private Clearer $rememberedRights,
     ) {}
 
@@ -34,6 +36,7 @@ class Setup
     public function run(): Generator
     {
         yield from $this->settings();
+        yield from $this->administrator->run();
         yield from $this->mailAccount();
         yield from $this->calendar();
         yield from $this->practiceAreas();
@@ -42,6 +45,7 @@ class Setup
         // The CRM is running, and it remembers what everybody may do.
         $this->rememberedRights->clearForAllInternalUsers();
         yield from $this->news->run();
+        yield from $this->knowledge->run();
     }
 
     /**

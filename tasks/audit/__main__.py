@@ -22,6 +22,7 @@ from tasks.audit.crawl import Site, SiteDown, crawl
 from tasks.audit.week import next_monday, send, summary
 from tasks.audit.work import FIRM_TIME, Work, read_rules
 from tasks.board import AUDITOR, Board, BoardError, read_plan, require_board
+from watch.sign import say
 
 NIGHT = 3
 
@@ -102,10 +103,13 @@ def run() -> None:
                 audit.tell_the_week()
                 monday = next_monday(now)
             LAST_ROUND.touch()
+            say("audit", is_well=True, words="Обхід закінчено.")
         except SiteDown as error:
             print(f"The site has trouble, so nothing was looked at: {error}", flush=True)
+            say("audit", is_well=True, words="Чекає, доки сайт відповість.")
         except BoardError as error:
             print(error, flush=True)
+            say("audit", is_well=False, words="На дошці чогось бракує, поверне це make up.")
         except (ApiError, OSError) as error:
             print(f"The task manager does not answer: {error}", flush=True)
         time.sleep(pause)

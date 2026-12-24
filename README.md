@@ -5,9 +5,10 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.5.0 has the firm's website, its CRM, its domain with DNS, certificates and mail, the
-accounts of its staff, the automation around them, and the board where the work on the website is
-done. The [roadmap](#roadmap) lists the part still to come.
+Version 0.6.0 has every part that was planned: the firm's website, its CRM, its domain with DNS,
+certificates and mail, the accounts of its staff, the automation around them, and the board where the
+work on the website is done. It also has what keeps all of that running: alerts, copies that are tried
+out, and an assistant that answers colleagues from the firm's own instructions.
 
 ![The home page of the site](docs/images/site.png)
 
@@ -65,7 +66,7 @@ A new colleague finds the invitations in the new mailbox. When somebody leaves, 
 every open session ends at once, and a colleague has the mail, the open matters and the new
 requests. `make access` shows who can open what, and which accounts nobody put on the list.
 
-**The automation** is six flows in n8n, kept in this repository like the rest of the code. The office
+**The automation** is seven flows in n8n, kept in this repository like the rest of the code. The office
 reads about a new request in Telegram, and once more when nobody has answered it in time: the number,
 the practice, the deadline and a link, but not whose request it is. n8n has a key that cannot find out
 either. Another service can be told as well; there is a [guide](docs/uk/make-i-zapier.md) for the same
@@ -97,6 +98,29 @@ the office reads in Telegram what was done, what is open and what is late.
 
 ![A card with a brief, and what the audit says about it](docs/images/brief.png)
 
+**The watch** looks once a minute whether everything works, the way people use it: it opens the pages,
+sends a letter from outside and waits for it in a mailbox, asks the DNS, and reads for how long the
+certificates are good. Programs that work in the background have to say that they are alive. When
+something is down, the administrator reads in Telegram and in a mailbox outside the firm what does not
+work, what that means for the firm, and which command to begin with. One cause is one message. Colleagues
+have a page that says whether it is them or everybody.
+
+![The page for colleagues, here with a month of invented history](docs/images/status.png)
+
+**The copies** are made every hour and encrypted before they leave. The vault that takes them only takes:
+whoever breaks into the server can add to it, and neither change nor delete anything. Once a week the
+newest copy is restored by itself, and its databases have to be the same to the byte. `make restore`
+brings everything back in about a minute, and `make sheet` writes down what somebody needs to do it on a
+new computer.
+
+**The assistant** answers colleagues who write to `help@`. The firm's [instructions](docs/uk) are articles
+in the CRM, where the office changes them, and the answer is the section that fits, with a link. What
+nobody has written down goes to the administrator, and so does every letter that says "that did not
+help". It works without a language model. [With one](#a-language-model) it also answers in its own words,
+and there is an exam that says how good either of them is.
+
+![An answer: the settings of the mail server for somebody with a new phone](docs/images/assistant.png)
+
 **Access** is as narrow as the job. The website can add inquiries to the CRM and do nothing
 else there, so a break-in on the site does not open the clients' files. Lawyers see their own
 inquiries, leads and matters. The developer from outside has the board and nothing else, because the
@@ -117,7 +141,7 @@ and which file in `secrets/` has which password. The names end in `.test`, which
 internet knows, so tell your computer:
 
 ```bash
-echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test tasks.fictio.test mail.fictio.test outside.fictio.test" | sudo tee -a /etc/hosts
+echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test tasks.fictio.test mail.fictio.test status.fictio.test outside.fictio.test" | sudo tee -a /etc/hosts
 ```
 
 The certificates come from an authority that `make up` creates for this lab and that is only
@@ -134,7 +158,7 @@ that waits to be sent:
 make demo
 ```
 
-Ten things to try:
+Thirteen things to try:
 
 1. Send a request from the trademarks page. It is in the CRM a second later, and the lawyer
    `ostap` has a mail about it within a minute.
@@ -161,6 +185,15 @@ Ten things to try:
    "На перевірці", and see what comes back.
 10. Write a card of your own and attach [docs/uk/tz-zrazok.csv](docs/uk/tz-zrazok.csv) to it. A minute
     later the card has a list of pages and a comment.
+11. Run `docker compose stop webmail` and wait three minutes. The alert is in Telegram, in the group
+    "Fictio: техніка", and in the administrator's mailbox at `https://outside.fictio.test:7443`. The page
+    for colleagues is `https://status.fictio.test:7443`. `docker compose start webmail` ends it, and
+    `make status` shows everything that is looked at.
+12. Write from the mailbox of `solomiia` to `help@fictio.test`: «Не приходить код для CRM». Then ask
+    something that nobody has written down, and look into the mailbox of `taras`. `make ask Q="…"` asks
+    without a letter.
+13. Run `make backup` and delete something that hurts: a client, a page, a whole mailbox. `make restore`
+    brings it back.
 
 A mail program on this computer needs two more names, and the settings from
 [docs/uk/poshta.md](docs/uk/poshta.md):
@@ -175,6 +208,45 @@ open on this computer only. The containers use the network 10.213.7.0/26, and so
 reach the mail server and the name server. To change them, put `HTTPS_PORT`, `HTTP_PORT`,
 `AUTOMATION_PORT` and `NETWORK` (the first three numbers, `10.213.7`) in a file called `.env`.
 
+### A language model
+
+Without one the assistant shows the section that it has found. With one it reads all instructions before
+it answers, and says it in its own words, with the section below. Here with
+[Ollama](https://ollama.com) on this computer and a model for a graphics card with 16 GB:
+
+```bash
+ollama pull gemma4:12b
+```
+
+```bash
+printf "AI_MODEL=gemma4:12b\nCOMPOSE_PROFILES=door\n" >> .env
+```
+
+```bash
+make up
+```
+
+Then measure before anybody relies on it:
+
+```bash
+make exam
+```
+
+This asks 81 questions, with and without the model, and shows every mistake. `make exam PART=held_out` asks
+39 others, on which nothing was tuned. All of them were made up for this lab, so the first letters of real
+colleagues will tell more. The search alone:
+
+| | tuned on these | not tuned on these |
+|---|---|---|
+| finds the right section | 48 of 63 | 10 of 29 |
+| finds it, or has a link to it in the letter | 57 of 63 | 20 of 29 |
+| says that it does not know, when nobody has written it down | 15 of 18 | 8 of 10 |
+
+Numbers, addresses and names of buttons that are not in the section do not get past the check, and then the
+section answers by itself. Questions stay on this computer. A model of somebody else works too, when its
+server has the interface of OpenAI: the address in `AI_URL`, the key in `secrets/ai_key`. Then the
+questions of your colleagues go there.
+
 ## Checks
 
 ```bash
@@ -186,9 +258,10 @@ make test      # starts a second, empty lab, tests it from outside and removes i
 The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, a reader, a contractor,
 the website and an intruder do: they send the form with and without its script, stop the CRM in the
 middle, forge mail, guess passwords, try the keys of the programs on everything they should not open,
-let a colleague come and leave, let readers subscribe, block the bot and change their minds, and say
-that a card is done when it is not. They also open the site on a slow phone and measure how long it
-takes. All of it takes a quarter of an hour and needs 3 GB of free memory and
+let a colleague come and leave, let readers subscribe, block the bot and change their minds, say that a
+card is done when it is not, and at the very end drop a database, delete a mailbox and bring both back.
+They also open the site on a slow phone and measure how long it takes. All of it takes about
+twenty minutes and needs 3 GB of free memory and
 [uv](https://docs.astral.sh/uv/). `E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome you
 have instead of the downloaded one. The pipeline runs `make check` and `make test` too.
 
@@ -203,22 +276,28 @@ dns/        the zones, and the name server that answers from them
 mail/       the mail server: Postfix, Dovecot, Rspamd
 staff/      the list of people, and the program that opens and closes their accounts
 tasks/      the board, and the audit that looks at the site and writes cards
+watch/      what has to work, and who is told when it does not
+backup/     the copies, the vault that keeps them, and the way back
+assistant/  answers from the instructions, and the questions that it is measured with
 webmail/    the settings of Roundcube
 ca/         the certificate authority
 edge/       Caddy, the way in to everything that has a name
 db/         one database and one account per application
 scripts/    what the Makefile calls
-tests/      unit tests (php, staff, automation, tasks) and end-to-end tests (e2e)
+tests/      unit tests, a folder for each part, and end-to-end tests (e2e)
 docs/       runbooks, and guides for the staff (in Ukrainian)
 ```
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the parts, the decisions and the threat model
-- [docs/runbook.md](docs/runbook.md): what to do when requests do not reach the CRM, when mail
-  does not arrive, when Telegram or the audit is silent, when a certificate runs out, and when somebody
-  joins, leaves or loses a laptop
-- [docs/real-domain.md](docs/real-domain.md): what changes with a real domain, a mail server on
+- [docs/runbook.md](docs/runbook.md): what to do when a server does not answer, when mail does not arrive,
+  when the disk is full, when something was deleted, when the whole computer is gone, when somebody has
+  broken in, and when a colleague joins, leaves or loses a laptop
+- [docs/real-domain.md](docs/real-domain.md): copies in another place, a real domain, a mail server on
   the internet or Google Workspace, and a real bot
+- [docs/uk/koly-ne-pratsiuie.md](docs/uk/koly-ne-pratsiuie.md): what a colleague tries before calling, and
+  where to ask
 - [docs/uk/pershyi-den.md](docs/uk/pershyi-den.md): the first day of a new colleague
+- [docs/uk/crm.md](docs/uk/crm.md): the CRM for lawyers: inquiries, conflicts, matters
 - [docs/uk/redaktoru.md](docs/uk/redaktoru.md): how to add a page, a form or an article
 - [docs/uk/zavdannia.md](docs/uk/zavdannia.md): the board, for the developer, the SEO specialist and the
   office: how to write a task, how to write a brief, and when it counts as done
@@ -227,16 +306,12 @@ docs/       runbooks, and guides for the staff (in Ukrainian)
 - [docs/uk/make-i-zapier.md](docs/uk/make-i-zapier.md): n8n, Make or Zapier, and the same flow in each
 - [docs/uk/kompiuter.md](docs/uk/kompiuter.md): which computer to buy, and how to set it up
 
-## Roadmap
-
-0.6, uptime and AI: alerts, restores on a timer, and an assistant that answers staff from the firm's own
-instructions.
-
 ## Not for production as it is
 
 This is a lab on one computer. Mail for anybody outside the firm goes to Mailpit and not to
-people, a page in the browser stands in for Telegram, the certificate authority is its own, and there
-are no backups yet (0.6). The site says on every page that the firm is invented.
+people, a page in the browser stands in for Telegram, the certificate authority is its own, and the
+copies lie on the same disk until you [move them](docs/real-domain.md#the-copies). The site says on every
+page that the firm is invented.
 
 The code is under the [MIT License](LICENSE). The fonts have their own licenses, next to them
 in `site/themes/fictio/assets/fonts`.

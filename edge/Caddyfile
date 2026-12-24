@@ -90,6 +90,11 @@ https://tasks.fictio.test:{$HTTPS_PORT} {
 	reverse_proxy tasks:3456
 }
 
+https://status.fictio.test:{$HTTPS_PORT} {
+	import lab
+	reverse_proxy watch:8000
+}
+
 https://outside.fictio.test:{$HTTPS_PORT} {
 	import lab
 	redir /telegram /telegram/

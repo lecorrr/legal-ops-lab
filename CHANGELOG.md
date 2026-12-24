@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.0 (2026-12-24)
+
+Uptime, copies and answers: somebody hears at once when something is down, everything can be brought back,
+and colleagues get an answer from the firm's own instructions. With this the lab has every planned part.
+
+- The watch looks at the site, the CRM, the board, the mail, the DNS and the certificates every minute. For
+  the mail it sends a letter from outside and waits for it in a mailbox. The programs in the background
+  have to say that they are alive. Alerts go to a group in Telegram and to a mailbox outside the firm, with
+  what it means and where to begin, one for each cause.
+- `https://status.fictio.test:7443` tells colleagues whether something is down for everybody, and `make
+  status` tells the administrator more.
+- A copy of everything every hour, encrypted, in a vault that nobody on the server can delete from. Every
+  week one is restored by itself and its databases are compared. `make backup`, `make drill`, `make copies`.
+- `make restore` brings everything back in about a minute, and `make sheet` writes down what is needed to do
+  it on a new computer.
+- The firm's instructions are in the CRM, under "База знань". The office changes them there.
+- The assistant answers letters to `help@fictio.test` from these instructions, and hands on what it does not
+  know. `make ask Q="…"` asks it here, and `make exam` measures it. With a language model, such as one in
+  Ollama on this computer, it also answers in its own words.
+- A new password in `secrets/` counts from the next `make up` on. The website and the CRM read the one of
+  `admin` only when they were installed, and with a new one for its database the CRM did not start.
+  `make new-secrets` changes all passwords and keys of programs, for the day after a break-in.
+- `make staff` no longer stops now and then with "event system not initialized" when it closes an account
+  on the board. The account was closed all the same.
+- Two more guides for colleagues: the CRM, and what to do when something does not work. New runbooks: a
+  server that does not answer, a full disk, copies that stand still, something deleted by mistake, a
+  computer that is gone, a break-in.
+
+After an update from 0.5.0, `make up` prints a line for `/etc/hosts` with the name `status.fictio.test`. The
+new programs together take about 90 MB of memory.
+
 ## 0.5.0 (2026-12-24)
 
 SEO and contractors: a board for the work on the website, and an audit that writes tasks and checks that

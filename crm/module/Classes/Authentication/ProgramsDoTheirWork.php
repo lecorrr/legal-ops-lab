@@ -19,6 +19,7 @@ class ProgramsDoTheirWork implements OnLogin
 {
     public const WEBSITE = 'website';
     public const AUTOMATION = 'automation';
+    public const ASSISTANT = 'assistant';
 
     /** The calls, and the parameters each may have in its address. */
     private const WORK = [
@@ -30,6 +31,9 @@ class ProgramsDoTheirWork implements OnLogin
             'POST /News/telegram/readers' => [],
             'DELETE /News/telegram/readers/*' => ['blocked'],
             'POST /News/telegram/batch' => [],
+        ],
+        self::ASSISTANT => [
+            'GET /KnowledgeBaseArticle' => ['primaryFilter', 'select', 'orderBy', 'maxSize'],
         ],
     ];
 

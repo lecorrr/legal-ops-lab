@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<meta name="robots" content="noindex">
+<title>$title</title>
+<style>
+:root {
+  --paper: #ffffff; --line: #aab4c3; --quiet: #55617a; --ink: #16233a;
+  --well: #1a4fd6; --down: #b3261e; --note: #ffedad; --note-ink: #16233a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #101a2c; --line: #3b4a63; --quiet: #a9b5c9; --ink: #eff2f7; --well: #8fb0ff; --down: #ff9a92; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: clamp(2rem, 8vw, 5rem) 1.25rem 3rem; }
+h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.25rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.down h1 { color: var(--down); }
+.note { display: inline-block; margin: 1.25rem 0 0; padding: .5rem .9rem; background: var(--note); color: var(--note-ink); }
+ul { list-style: none; margin: 3rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+li { padding: 1rem 0 1.15rem; border-bottom: 1px solid var(--line); }
+li p { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin: 0; }
+li p + p { margin-top: .45rem; }
+.name { font-size: 1.125rem; font-weight: 650; }
+.state { color: var(--quiet); }
+.is-down .state { color: var(--down); font-weight: 650; }
+.days { flex: 1; display: flex; gap: 3px; height: 1.4rem; }
+.days span { flex: 1; background: var(--well); }
+.days .none { background: none; box-shadow: inset 0 -2px var(--line); }
+.days .some { background: var(--down); }
+.part { width: 3.6rem; text-align: right; color: var(--quiet); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+footer { margin-top: 2rem; color: var(--quiet); font-size: .9375rem; }
+footer p { margin: .35rem 0; }
+</style>
+</head>
+<body class="$mood">
+<main>
+<h1>$heading</h1>
+$note
+<ul>
+$rows
+</ul>
+<footer>
+<p>Смужка показує останні 30 днів. Червоний день означає, що якийсь час не працювало.</p>
+<p>Оновлено о $updated, далі щохвилини саме.</p>
+<p>У вас не працює, а тут усе гаразд? Зателефонуйте адміністраторові.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -6,7 +6,18 @@ version: 2
 
 updates:
   - package-ecosystem: docker
-    directories: ["/site", "/crm", "/dns", "/mail", "/telegram", "/automation", "/tasks", "/tools/php"]
+    directories:
+      - /assistant
+      - /automation
+      - /backup
+      - /crm
+      - /dns
+      - /mail
+      - /site
+      - /tasks
+      - /telegram
+      - /tools/php
+      - /watch
     schedule:
       interval: daily
     groups:
@@ -18,6 +29,9 @@ updates:
       # Version 2 gets security fixes until December 2027.
       - dependency-name: n8nio/n8n
         update-types: ["version-update:semver-major"]
+      # The backup has the same series as the database in compose.yaml.
+      - dependency-name: mariadb
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker-compose
     directory: /

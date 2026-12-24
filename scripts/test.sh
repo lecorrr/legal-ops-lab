@@ -8,9 +8,10 @@ export COMPOSE_PROJECT_NAME=legal-ops-lab-test VERSION=test
 export HTTPS_PORT="${TEST_HTTPS_PORT:-7444}" HTTP_PORT="${TEST_HTTP_PORT:-7081}"
 export NETWORK="${TEST_NETWORK:-10.213.8}" AUTOMATION_PORT="${TEST_AUTOMATION_PORT:-7679}"
 # Short enough to see them renewed while the tests run.
-export CERT_LIFETIME=5m CERT_CHECK_SECONDS=10 ROUND_SECONDS=5
-# The stand-in, also when your lab has a real bot.
-export TELEGRAM_API="" TELEGRAM_OFFICE_CHAT="" TELEGRAM_BOT_URL=""
+export CERT_LIFETIME=5m CERT_CHECK_SECONDS=10 ROUND_SECONDS=5 WATCH_SECONDS=5
+# The stand-ins, also when your lab has a real bot and a real watch.
+export TELEGRAM_API="" TELEGRAM_OFFICE_CHAT="" TELEGRAM_ALERT_CHAT="" TELEGRAM_BOT_URL=""
+export WATCH_URL="" ALERT_SMTP="" ALERT_EMAIL="" HEARTBEAT_URL=""
 # The tests have colleagues of their own, so that yours can change.
 export STAFF_LIST="$PWD/tests/e2e/people.toml" MAIL_PASSWORDS="$PWD/out/test-passwords"
 

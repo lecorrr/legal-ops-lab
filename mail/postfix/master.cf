@@ -9,6 +9,7 @@
     -o smtpd_client_restrictions=permit_sasl_authenticated,reject
     -o smtpd_sender_restrictions=reject_sender_login_mismatch
     -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
+    -o smtpd_recipient_restrictions=
     -o smtpd_client_auth_rate_limit=30
     -o smtpd_client_message_rate_limit=30
     -o smtpd_client_event_limit_exceptions=texthash:/run/without-limits

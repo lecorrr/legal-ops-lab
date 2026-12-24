@@ -26,9 +26,9 @@ ROOT = Path(__file__).resolve().parents[2]
 PORT = os.environ.get("HTTPS_PORT", "7443")
 HTTP_PORT = os.environ.get("HTTP_PORT", "7080")
 NETWORK = os.environ.get("NETWORK", "10.213.7")
-SITE, CRM, BOARD, WEBMAIL, MAIL_OUTSIDE = (
+SITE, CRM, BOARD, WEBMAIL, STATUS, MAIL_OUTSIDE = (
     f"https://{name}.fictio.test:{PORT}".removesuffix(":443")
-    for name in ("www", "crm", "tasks", "mail", "outside")
+    for name in ("www", "crm", "tasks", "mail", "status", "outside")
 )
 
 _resolve = socket.getaddrinfo
@@ -62,7 +62,7 @@ def secret(name: str) -> str:
 
 def mail_password(account: str) -> str:
     """The password of a mailbox, or of a program that only sends."""
-    if account in {"site", "crm", "news", "automation", "tasks"}:
+    if account in {"site", "crm", "news", "automation", "tasks", "watch"}:
         return secret(f"{account}_mail_password")
     return (Path(os.environ["MAIL_PASSWORDS"]) / account).read_text().strip()
 

@@ -11,6 +11,14 @@ if ! wp core is-installed 2> /dev/null; then
     echo "WordPress is installed"
 fi
 
+# After that WordPress does not look at this file any more, and a new password in it would open nothing.
+password="$(< "$SECRETS_DIR/site_admin_password")"
+
+if ! wp user check-password admin "$password"; then
+    wp user update admin --user_pass="$password" --skip-email --quiet
+    echo "admin has the password from secrets/ again"
+fi
+
 wp core update-db --quiet
 wp theme activate fictio --quiet
 wp plugin activate legal-intake --quiet

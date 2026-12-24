@@ -1,6 +1,7 @@
 {
     "tabList": [
         "Inquiry", "Lead", "Matter", "Account", "Contact", "Task", "Meeting", "PracticeArea",
+        "KnowledgeBaseArticle",
         {
             "id": "legal-news",
             "type": "group",
@@ -11,7 +12,7 @@
         }
     ],
     "quickCreateList": ["Inquiry", "Lead", "Matter", "Contact", "Task"],
-    "globalSearchEntityList": ["Inquiry", "Lead", "Matter", "Account", "Contact"],
+    "globalSearchEntityList": ["Inquiry", "Lead", "Matter", "Account", "Contact", "KnowledgeBaseArticle"],
     "auth2FA": true,
     "auth2FAForced": true,
     "auth2FAMethodList": ["Email", "Totp"],

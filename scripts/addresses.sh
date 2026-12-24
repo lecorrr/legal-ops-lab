@@ -24,6 +24,7 @@ Website   https://www.fictio.test$port
 CRM       https://crm.fictio.test$port
 Board     https://tasks.fictio.test$port                the work on the website
 Mail      https://mail.fictio.test$port
+Status    https://status.fictio.test$port               what works, for colleagues
 Outside   https://outside.fictio.test$port              the mail of everybody who is not the firm
           https://outside.fictio.test$port/telegram/    their Telegram
 Flows     $editor                       n8n, opens only on this computer
@@ -39,7 +40,7 @@ TEXT
 
 unknown=()
 
-for name in "" www. crm. tasks. mail. outside.; do
+for name in "" www. crm. tasks. mail. status. outside.; do
     getent hosts "${name}fictio.test" > /dev/null || unknown+=("${name}fictio.test")
 done
 

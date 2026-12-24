@@ -1,0 +1,30 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "body",
+                    "noLabel": true,
+                    "fullWidth": true
+                }
+            ],
+            [
+                {
+                    "name": "attachments"
+                },
+                {
+                    "name": "isHtml"
+                }
+            ]
+        ]
+    }
+]

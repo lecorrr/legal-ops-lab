@@ -11,8 +11,9 @@ use_lab_names()
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """What needs the lab to have run for a while comes at the end."""
-    items.sort(key=lambda item: item.get_closest_marker("last") is not None)
+    """What needs the lab to have run for a while comes at the end, and what takes it apart after
+    that."""
+    items.sort(key=lambda item: sum(1 for _ in item.iter_markers("last")))
 
 
 @pytest.fixture(scope="session", autouse=True)
