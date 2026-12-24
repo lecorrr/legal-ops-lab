@@ -15,10 +15,13 @@ REMIND_AFTER = timedelta(hours=4)
 # So much time has something to recover after its cause has gone, before it is a story of its own.
 GRACE = timedelta(minutes=10)
 
+# Nothing is known yet: nobody has looked, or the program has said nothing since it was installed.
+NOT_SEEN, NOT_HEARD = "Ще не перевірено.", "Ще не озивалося."
+
 
 @dataclass(frozen=True)
 class State:
-    words: str = "Ще не перевірено."
+    words: str = NOT_SEEN
     failures: int = 0
     # Since the first failure in a row.
     failing_since: datetime | None = None

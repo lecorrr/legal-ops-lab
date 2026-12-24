@@ -54,7 +54,10 @@
           "id": "mail",
           "name": "Mail"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {

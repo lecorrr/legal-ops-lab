@@ -34,7 +34,8 @@ finish() {
 
     if ((status != 0)); then
         mkdir -p out
-        docker compose logs --no-color --timestamps > out/test.log 2>&1
+        # By time, and not one program after the other.
+        docker compose logs --no-color --timestamps 2>&1 | LC_ALL=C sort --stable --key=3,3 > out/test.log
         echo "The logs of the test lab are in out/test.log" >&2
     fi
 
@@ -44,6 +45,7 @@ finish() {
 
 docker compose --progress quiet down --volumes --remove-orphans --timeout 3
 check_memory
+rm -rf out/failed
 trap finish EXIT
 docker compose up --build --detach --wait
 python3 -m staff apply --yes > /dev/null

@@ -93,8 +93,10 @@ def test_requests_wait_for_a_crm_that_is_down(site: Site, crm: Crm) -> None:
         response = site.send(fields | request)
         assert response.status_code == 201
         assert site.queue()["pending"] == before["pending"] + 1
-        [waiting] = submissions("SELECT payload FROM {table} WHERE status = 'pending'")
+        [waiting] = submissions("SELECT id, payload FROM {table} WHERE status = 'pending'")
         assert request["email"] not in waiting["payload"]
+        reason = f"Request {waiting['id']} (request) failed to reach the CRM: The CRM answered 502"
+        assert reason in compose("logs", "--since", "1m", "site")
 
         # After a quarter of an hour somebody has to know.
         alert = "Звернення не доходять до CRM"

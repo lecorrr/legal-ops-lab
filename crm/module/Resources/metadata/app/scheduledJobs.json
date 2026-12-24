@@ -4,5 +4,11 @@
         "isSystem": true,
         "scheduling": "*/2 * * * *",
         "jobClassName": "Espo\\Modules\\Legal\\Jobs\\RetryHooks"
+    },
+    "RetryLetters": {
+        "name": "Retry letters",
+        "isSystem": true,
+        "scheduling": "*/1 * * * *",
+        "jobClassName": "Espo\\Modules\\Legal\\Jobs\\RetryLetters"
     }
 }

@@ -19,7 +19,7 @@ from watch.history import History
 from watch.look import Seen
 from watch.page import render
 from watch.plan import Check, read_checks
-from watch.states import State, after, news
+from watch.states import NOT_HEARD, NOT_SEEN, State, after, news
 from watch.tell import Channel, Mail, Telegram, deliver, letters
 from watch.words import clock, day, duration
 
@@ -85,7 +85,7 @@ class Watch:
         last = max(sign.at, self._awake_since) if sign else self._awake_since
         if now - last > check.at_most:
             return Seen(False, f"Мовчить уже {duration(now - last)}.")
-        return sign.seen if sign else Seen(True, "Ще не озивалося.")
+        return sign.seen if sign else Seen(True, NOT_HEARD)
 
     def _note(self, looks: Mapping[str, Seen]) -> list[tuple[str, str]]:
         now, before = _now(), self.states
@@ -157,11 +157,22 @@ def status() -> None:
     """Everything, also what is not on the page."""
     checks, states, now = read_checks(""), History(MEMORY).states(), _now()
     width = max(len(check.name) for check in checks.values())
+    marks = []
     for id_, check in checks.items():
         state = states.get(id_, State())
         since = f" Так з {clock(state.failing_since, now)}." if state.failing_since else ""
-        mark = "✗" if state.is_down else "?" if state.failures else "✓"
-        print(f"{mark} {check.name:{width}}  {state.words}{since}")
+        marks.append(_mark(state))
+        print(f"{marks[-1]} {check.name:{width}}  {state.words}{since}")
+    if "…" in marks:
+        print("\nПісля першого запуску всі озиваються за одну-дві хвилини.")
+
+
+def _mark(state: State) -> str:
+    if state.is_down:
+        return "✗"
+    if state.failures:
+        return "?"
+    return "…" if state.words in {NOT_SEEN, NOT_HEARD} else "✓"
 
 
 def _now() -> datetime:

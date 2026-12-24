@@ -4,6 +4,7 @@ import imaplib
 import smtplib
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from email import message_from_bytes, policy
 
 import dkim
@@ -191,6 +192,20 @@ def test_mail_waits_while_the_mailboxes_are_away() -> None:
         compose("up", "--detach", "--wait", "--no-deps", "mailboxes")
     compose("exec", "-T", "smtp", "postqueue", "-f")
     assert Mailbox("marta").received(message)
+
+
+def test_sending_works_as_soon_as_the_mailboxes_are_back() -> None:
+    message = letter("ostap@fictio.test", CLIENT)
+    compose("stop", "mailboxes")
+    try:
+        # Only a process that starts now has to ask Dovecot who may sign in, and ends without it.
+        compose("exec", "-T", "smtp", "postfix", "reload")
+        with suppress(OSError):
+            send_as("ostap", message)
+    finally:
+        compose("up", "--detach", "--wait", "--no-deps", "mailboxes")
+    send_as("ostap", message)
+    assert arrived_outside(message)
 
 
 def test_nothing_gets_in_unchecked_while_the_filter_is_away() -> None:

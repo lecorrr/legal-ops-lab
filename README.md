@@ -5,7 +5,7 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.6.0 has every part that was planned: the firm's website, its CRM, its domain with DNS,
+Version 0.6.1 has every part that was planned: the firm's website, its CRM, its domain with DNS,
 certificates and mail, the accounts of its staff, the automation around them, and the board where the
 work on the website is done. It also has what keeps all of that running: alerts, copies that are tried
 out, and an assistant that answers colleagues from the firm's own instructions.
@@ -263,7 +263,9 @@ card is done when it is not, and at the very end drop a database, delete a mailb
 They also open the site on a slow phone and measure how long it takes. All of it takes about
 twenty minutes and needs 3 GB of free memory and
 [uv](https://docs.astral.sh/uv/). `E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome you
-have instead of the downloaded one. The pipeline runs `make check` and `make test` too.
+have instead of the downloaded one. When a test fails, the output shows what in the lab complained
+meanwhile, and `out/failed` has everything the lab said. The pipeline runs `make check` and `make test`
+too.
 
 ## Where things are
 

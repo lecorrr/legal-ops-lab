@@ -1,9 +1,10 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 
 import pytest
 from playwright.sync_api import Browser, sync_playwright
 
+import logbook
 from lab import Crm, Site, WebsiteKey, close_clients, compose, forget_failures, use_lab_names
 from post import serial_numbers
 
@@ -14,6 +15,20 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """What needs the lab to have run for a while comes at the end, and what takes it apart after
     that."""
     items.sort(key=lambda item: sum(1 for _ in item.iter_markers("last")))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    report = yield
+    if report.failed:
+        try:
+            said = logbook.keep(item.name, call.start)
+        except (OSError, RuntimeError) as error:
+            said = f"Its logs could not be read: {error}"
+        report.sections.append(("What the lab said meanwhile", said))
+    return report
 
 
 @pytest.fixture(scope="session", autouse=True)

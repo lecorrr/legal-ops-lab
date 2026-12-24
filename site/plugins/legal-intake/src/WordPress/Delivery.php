@@ -89,6 +89,10 @@ final readonly class Delivery
             Outcome::Gone => $this->table->delete($id),
         };
 
+        if ($outcome === Outcome::Retry || $outcome === Outcome::Refused) {
+            error_log("Request $id ({$submission->form}) failed to reach the CRM: $detail");
+        }
+
         return $outcome;
     }
 

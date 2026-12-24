@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 
-from lab import SITE, Crm, Site, client, compose, wait_for, wp
+from lab import SITE, Crm, Site, ask_the_crm, client, compose, run_job, wait_for, wp
 from newsletter import (
     LIST,
     is_reader,
@@ -115,6 +115,25 @@ def test_nobody_has_to_come_back_because_the_crm_is_down(site: Site, crm: Crm, m
         compose("up", "--detach", "--wait", "--no-recreate", "crm")
     wp("intake", "deliver", "--now")
     assert not is_reader(crm, reader)
+
+
+def test_a_letter_that_could_not_be_sent_is_sent_later(site: Site) -> None:
+    def failed_twice() -> str:
+        """The letters that EspoCRM would not try again by itself."""
+        where = "queue = 'e0' AND attempts = 0 AND (status = 'Failed' OR failed_attempts > 1)"
+        return ask_the_crm(f"SELECT id FROM job WHERE {where}")
+
+    reader, before = new_address(), failed_twice()
+    compose("stop", "mailboxes")
+    try:
+        sign_up(site, reader)
+        wait_for(lambda: failed_twice() != before, "the second failure", seconds=60)
+    finally:
+        compose("up", "--detach", "--wait", "--no-deps", "mailboxes")
+    run_job("RetryLetters")
+    due = "queue = 'e0' AND status = 'Pending'"
+    ask_the_crm(f"UPDATE job SET execute_time = created_at WHERE {due}")
+    assert link_to_confirm(reader)
 
 
 def test_a_link_that_has_run_out_says_what_to_do(site: Site) -> None:

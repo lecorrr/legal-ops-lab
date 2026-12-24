@@ -42,6 +42,9 @@ smtpd_recipient_restrictions = check_recipient_access inline:{
 smtpd_sender_login_maps = texthash:/run/accounts/senders
 smtpd_sasl_type = dovecot
 smtpd_sasl_path = /run/mail/auth
+# A process that starts while Dovecot restarts cannot ask it for passwords, and ends. After that
+# Postfix would leave port 465 unanswered for a minute, long after Dovecot is back.
+service_throttle_time = 2s
 
 # Rspamd signs what goes out and checks what comes in. While it is away, senders try again later.
 smtpd_milters = unix:/run/mail/filter

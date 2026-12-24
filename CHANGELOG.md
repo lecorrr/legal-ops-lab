@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1 (2026-12-24)
+
+- After a restart of the mailboxes nobody could send mail for up to a minute, when a program had tried to
+  just then. Postfix gave its port for sending a pause of a minute, and now it is two seconds.
+- EspoCRM drops a letter after two tries, ten seconds apart. Whatever it had to send while the mail server
+  was down for longer never left: the link that confirms a subscription, the notice to a lawyer about a new
+  request. The lab repeats such letters for a day.
+- n8n tries again to send its letter about a flow that has stopped.
+- The log of the site says when a request did not reach the CRM, and why. Until now only the admin area did.
+- `make status` has the mark "…" for what has not reported yet after the first start. It was "✓" before.
+- When a test fails, the output shows what in the lab complained meanwhile, and `out/failed` has everything
+  the lab said.
+
 ## 0.6.0 (2026-12-24)
 
 Uptime, copies and answers: somebody hears at once when something is down, everything can be brought back,

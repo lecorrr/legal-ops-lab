@@ -100,7 +100,8 @@ docker compose exec site wp intake status
 ```
 
 The second command prints how many requests wait and the last error. The admin area shows the
-same under Requests, with the error of each one.
+same under Requests, with the error of each one. Every try that failed is also in the log:
+`docker compose logs --since 1h site site-cron | grep "failed to reach the CRM"`.
 
 `site-cron` is the container that sends what waits. If the first command shows it as
 `unhealthy`, it has not finished a round for ten minutes. Read
@@ -182,10 +183,12 @@ docker compose logs --since 24h filter | grep anna@klient.test
 | `An attachment is a program that looks like a document` | `contract.pdf.exe` | call the sender, on a number you know. Their computer may be infected |
 | `Sender address rejected: Domain not found` | the domain of the sender does not exist, or its name servers are down | wait an hour, then as for DMARC |
 | `Service unavailable - try again later` | the filter is down. Nothing gets in unchecked, and the servers of the senders come back by themselves | `docker compose logs --tail 50 filter`, then `docker compose up -d --wait` |
+| `no SASL authentication mechanisms` | the mailboxes are down, and without them nobody can sign in to send | `docker compose logs --tail 50 mailboxes`, then `docker compose up -d --wait` |
 | `status=deferred` and `/run/mail/lmtp` | the mailboxes are down | `docker compose logs --tail 50 mailboxes`, then `docker compose up -d --wait` |
 | `status=deferred` and `outside` | the way out is closed. On a real server: port 25, or the recipient's server | look at the reason in brackets |
 
-Waiting mail goes out by itself, at the latest 15 minutes after the repair. To send it at once:
+Waiting mail goes out by itself, at the latest 15 minutes after the repair. What the CRM could not hand
+over waits in the CRM, which goes on trying for a day. To send what waits here at once:
 
 ```bash
 docker compose exec smtp postqueue -f
