@@ -25,8 +25,16 @@ add_action('wp_head', static function (): void {
 
     // Both fonts are "optional" in theme.json: a page keeps the font it was drawn with and does not
     // jump when another one arrives. So a font has to be on its way from the start, or nobody sees it
-    // on the first page.
-    printf("<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"%s\" crossorigin>\n", esc_url(get_theme_file_uri('assets/fonts/fixel.woff2')));
+    // on the first page. Contracts are on some pages only.
+    $fonts = ['fixel'];
+
+    if (is_singular() && str_contains(get_post()->post_content ?? '', 'redline')) {
+        $fonts[] = 'contract-serif';
+    }
+
+    foreach ($fonts as $font) {
+        printf("<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"%s\" crossorigin>\n", esc_url(get_theme_file_uri("assets/fonts/$font.woff2")));
+    }
 }, 1);
 
 add_filter('document_title_separator', static fn(): string => '|');

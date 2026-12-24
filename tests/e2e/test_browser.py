@@ -118,6 +118,28 @@ def test_text_that_somebody_reads_keeps_its_font(page: Page, path: str) -> None:
     assert page.evaluate(WIDTHS) == before
 
 
+# A font that starts to load only when its text is drawn comes too late for the first page.
+@pytest.mark.parametrize(
+    ("path", "fonts"),
+    [
+        ("/", {"Fixel": "fixel", "Contract Serif": "contract-serif"}),
+        ("/en/it-contracts/", {"Fixel": "fixel", "Contract Serif": "contract-serif"}),
+        ("/articles/", {"Fixel": "fixel"}),
+        ("/pidpyska/", {"Fixel": "fixel"}),
+    ],
+)
+def test_a_page_asks_for_its_fonts_at_once(page: Page, path: str, fonts: dict[str, str]) -> None:
+    page.goto(SITE + path)
+    used = page.evaluate("""() => [...document.fonts]
+        .filter((font) => font.status !== 'unloaded')
+        .map((font) => font.family.replaceAll('"', ''))""")
+    announced = page.locator("link[rel=preload][as=font]").evaluate_all(
+        "(links) => links.map((link) => link.href.split('/').at(-1))"
+    )
+    assert set(used) == set(fonts)
+    assert announced == [f"{file}.woff2" for file in fonts.values()]
+
+
 def test_the_menu_opens_on_a_phone(page: Page) -> None:
     page.goto(f"{SITE}/en/")
     page.get_by_role("button", name="Open menu").click()
