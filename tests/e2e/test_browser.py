@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Browser, Page, Route, expect
 
 from lab import SITE, Crm, Site, new_request, secret, wait_for, wp
 from post import Mailbox, link_in
@@ -89,6 +89,33 @@ def test_opens_fast_on_a_slow_phone(page: Page, path: str) -> None:
     seen = page.evaluate(MEASURE)
     assert 0 < seen["painted"] < 2500
     assert seen["moved"] < 0.1
+
+
+# How far the page jumps when a font arrives depends on the phone's own font, so the test above can
+# pass on one computer and fail on another. The widths of the texts change on every computer.
+WIDTHS = """() => [...document.querySelectorAll('main :is(h1, h2, p, li, a)')].map((text) => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getBoundingClientRect().width;
+})"""
+
+
+@pytest.mark.parametrize("path", ["/", "/en/"])
+def test_text_that_somebody_reads_keeps_its_font(page: Page, path: str) -> None:
+    fonts: list[Route] = []
+    page.route("**/*.woff2", fonts.append)
+    page.goto(SITE + path, wait_until="domcontentloaded")
+    wait_for(lambda: page.evaluate(MEASURE)["painted"], "the first drawing of the page")
+    before = page.evaluate(WIDTHS)
+
+    for font in fonts:
+        font.continue_()
+    page.wait_for_load_state("load")
+    page.evaluate("() => document.fonts.ready.then(() => null)")
+
+    assert fonts
+    assert len(before) > 10
+    assert page.evaluate(WIDTHS) == before
 
 
 def test_the_menu_opens_on_a_phone(page: Page) -> None:

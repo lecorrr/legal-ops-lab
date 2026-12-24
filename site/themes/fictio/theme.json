@@ -53,7 +53,7 @@
 							"fontFamily": "Fixel",
 							"fontWeight": "400 700",
 							"fontStyle": "normal",
-							"fontDisplay": "swap",
+							"fontDisplay": "optional",
 							"src": ["file:./assets/fonts/fixel.woff2"]
 						}
 					]
