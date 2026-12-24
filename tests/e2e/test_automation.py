@@ -195,10 +195,12 @@ def test_an_issue_reaches_more_readers_than_one_round_takes(
     last.subscribes()
     text = f"Дійде до всіх {uuid.uuid4().hex[:8]}"
     subject = send_issue(marta, telegram=text)
-    last.gets(text)
-    [issue] = crm.find("Campaign", name=subject)
-    assert issue["telegramStatus"] == "Sent"
+    # Whoever agreed in the same second comes in any order, so the last one may be among the first.
+    [issue] = wait_for(
+        lambda: crm.find("Campaign", name=subject, telegramStatus="Sent"), "the end of the issue"
+    )
     assert issue["telegramSentCount"] >= 27
+    last.gets(text)
 
 
 def test_a_stopped_issue_goes_to_nobody(site: Site, marta: Crm) -> None:
@@ -272,7 +274,7 @@ def test_the_flows_can_be_changed_only_from_this_computer_and_with_the_password(
         # A browser sends this cookie to "localhost" without TLS too, and httpx does not.
         editor.headers["Cookie"] = signed_in.headers["Set-Cookie"].partition(";")[0]
         flows = editor.get("/rest/workflows").json()["data"]
-        assert len(flows) == 5
+        assert len(flows) == 6
         nodes = {node["name"] for node in editor.get("/types/nodes.json").json()}
     assert "n8n-nodes-base.telegram" in nodes
     programs = {f"n8n-nodes-base.{name}" for name in ("code", "executeCommand", "ssh", "git")}

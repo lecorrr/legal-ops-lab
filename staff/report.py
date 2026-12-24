@@ -72,13 +72,13 @@ def work_by_hand(plan: Plan, staff: Staff, untold: Collection[str]) -> Iterator[
             for action in (Action.OPEN, Action.CLOSE)
         )
         invitations = [title for title in opened if title != "mail"]
-        is_new = opened and (person.login in untold or not person.has_mailbox)
 
-        if is_new and person.has_mailbox:
+        if opened and person.login in untold:
             yield f"{person.name}: tell them the password in secrets/mail/{person.login}"
         if invitations:
             yield f"{person.name}: the {' and the '.join(invitations)} wrote to {person.address}"
-        if is_new and person.equipment:
+        # A colleague who has been here gets another account, and has the equipment already.
+        if person.equipment and ("mail" in opened or (opened and not person.has_mailbox)):
             yield f"{person.name}: hand over {', '.join(person.equipment)}"
         if closed and person.equipment and person in staff.gone:
             yield f"{person.name}: take back {', '.join(person.equipment)}"
@@ -88,7 +88,7 @@ def access_in_words(found: Found, staff: Staff) -> Iterator[str]:
     """Who can open what at this moment, whether the list wants it or not."""
     for person in staff.people:
         lines = [
-            _access_line(system.title, accounts[person.login])
+            _access_line(system, accounts[person.login])
             for system, accounts in found
             if person.login in accounts
         ]
@@ -100,7 +100,7 @@ def access_in_words(found: Found, staff: Staff) -> Iterator[str]:
     known = {person.login for person in staff.people}
     for heading, is_technical in (("Programs and emergencies", True), ("Not on the list", False)):
         lines = [
-            _access_line(system.title, account, note=system.technical.get(login, ""))
+            _access_line(system, account, note=system.technical.get(login, ""))
             for system, accounts in found
             for login, account in accounts.items()
             if login not in known and (login in system.technical) is is_technical
@@ -119,12 +119,13 @@ def _position(person: Person, staff: Staff) -> str:
     return f"gone since {person.leaves}"
 
 
-def _access_line(title: str, account: Account, note: str | None = None) -> str:
+def _access_line(system: System, account: Account, note: str | None = None) -> str:
     if note is None:
         what = _account_in_words(account)
     else:
         what = f"{account.login}, {note or account.role or 'no role'}"
-    return f"  {title:8} {what}; {_last_sign_in(account.last_sign_in)}"
+    seen = f"; {_last_sign_in(account.last_sign_in)}" if system.tells_sign_ins else ""
+    return f"  {system.title:8} {what}{seen}"
 
 
 def _last_sign_in(time: datetime | None) -> str:

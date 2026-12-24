@@ -6,12 +6,21 @@ namespace Fictio;
 
 use WP_Post;
 
-/** What search engines and link previews read. The description is the page's excerpt. */
+/**
+ * What search engines and link previews read. The description is the page's excerpt. The title is
+ * that of the page, unless an editor has written another one for the search results.
+ */
 final class Seo
 {
+    public const TITLE = 'fictio_search_title';
+
+    private const POST_TYPES = ['page', 'post'];
+
     public static function register(): void
     {
-        add_action('init', static fn() => add_post_type_support('page', 'excerpt'));
+        add_action('init', self::registerFields(...));
+        add_action('enqueue_block_editor_assets', self::addEditorPanel(...));
+        add_filter('pre_get_document_title', self::documentTitle(...));
         add_action('wp_head', self::printMeta(...), 1);
         add_action('wp_head', self::printStructuredData(...), 3);
         add_action('template_redirect', self::hideThinArchives(...), 1);
@@ -21,6 +30,57 @@ final class Seo
             10,
             2,
         );
+    }
+
+    private static function registerFields(): void
+    {
+        add_post_type_support('page', 'excerpt');
+
+        foreach (self::POST_TYPES as $type) {
+            register_post_meta($type, self::TITLE, [
+                'type' => 'string',
+                'single' => true,
+                'show_in_rest' => true,
+                'sanitize_callback' => 'sanitize_text_field',
+                'auth_callback' => static fn(): bool => current_user_can('edit_pages'),
+            ]);
+        }
+    }
+
+    private static function addEditorPanel(): void
+    {
+        $file = __DIR__ . '/search-panel.js';
+        $settings = [
+            'key' => self::TITLE,
+            'types' => self::POST_TYPES,
+            'title' => 'Пошук',
+            'searchTitle' => 'Заголовок у пошуку',
+            'searchTitleHelp' => 'Для Google і для вкладки браузера. Якщо порожньо, там буде назва сторінки. Довший за 60 знаків Google зазвичай обрізає.',
+            'description' => 'Опис',
+            'descriptionHelp' => 'Одне-два речення під заголовком у пошуку, від 50 до 160 знаків. Це те саме поле, що й «Уривок».',
+        ];
+
+        wp_enqueue_script(
+            'fictio-search',
+            plugins_url(basename($file), $file),
+            ['wp-components', 'wp-core-data', 'wp-data', 'wp-editor', 'wp-element', 'wp-plugins'],
+            (string) filemtime($file),
+            ['in_footer' => true],
+        );
+        wp_add_inline_script('fictio-search', 'window.fictioSearch = ' . wp_json_encode($settings, JSON_HEX_TAG) . ';', 'before');
+    }
+
+    /** WordPress prints what this returns as it is. */
+    private static function documentTitle(string $title): string
+    {
+        $own = self::searchTitle(Translations::currentPost());
+
+        return $own === '' ? $title : esc_html($own);
+    }
+
+    private static function searchTitle(?WP_Post $post): string
+    {
+        return $post === null ? '' : trim((string) get_post_meta($post->ID, self::TITLE, true));
     }
 
     private static function printMeta(): void
@@ -33,7 +93,7 @@ final class Seo
         }
 
         $properties = [
-            'og:title' => wp_strip_all_tags(get_the_title($post)),
+            'og:title' => self::searchTitle($post) ?: wp_strip_all_tags(get_the_title($post)),
             'og:description' => $description,
             'og:url' => (string) get_permalink($post),
             'og:type' => $post->post_type === 'post' ? 'article' : 'website',

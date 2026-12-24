@@ -22,6 +22,10 @@ add_action('init', static function (): void {
 
 add_action('wp_head', static function (): void {
     printf("<link rel=\"icon\" type=\"image/svg+xml\" href=\"%s\">\n", esc_url(get_theme_file_uri('assets/icon.svg')));
-});
+
+    // Every page needs this font at once. The one of the contracts, which is on some pages only, is
+    // "optional" in theme.json: where it comes late, the text stays as it is and does not jump.
+    printf("<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"%s\" crossorigin>\n", esc_url(get_theme_file_uri('assets/fonts/fixel.woff2')));
+}, 1);
 
 add_filter('document_title_separator', static fn(): string => '|');

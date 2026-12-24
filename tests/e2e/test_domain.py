@@ -6,7 +6,10 @@ import pytest
 from lab import NETWORK, PORT, compose, look_up, wait_for
 from post import certificate, serial_numbers, text_record
 
-WEB = ["fictio.test", *(f"{name}.fictio.test" for name in ("www", "crm", "mail", "outside"))]
+WEB = [
+    "fictio.test",
+    *(f"{name}.fictio.test" for name in ("www", "crm", "mail", "tasks", "outside")),
+]
 SERVERS = [
     *((name, int(PORT), False) for name in WEB),
     ("smtp.fictio.test", 25, True),
@@ -28,9 +31,9 @@ def test_the_zone_leads_to_every_server() -> None:
 def test_the_zone_says_who_may_write_in_the_name_of_the_firm() -> None:
     assert text_record("fictio.test") == "v=spf1 mx -all"
     assert "p=reject" in text_record("_dmarc.fictio.test")
-    assert [text_record(f"{name}.fictio.test") for name in ("www", "crm", "mail")] == [
+    assert {text_record(f"{name}.fictio.test") for name in ("www", "crm", "mail", "tasks")} == {
         "v=spf1 -all"
-    ] * 3
+    }
     assert '0 issue "ca.fictio.test"' in look_up("fictio.test", "CAA")
 
 

@@ -34,6 +34,7 @@ const keys = [
 		type: 'httpHeaderAuth',
 		data: { name: 'X-Telegram-Bot-Api-Secret-Token', value: secret('telegram_updates_key') },
 	},
+	{ id: 'audit', name: 'Audit of the website', type: 'httpHeaderAuth', data: { name: 'X-Audit-Key', value: secret('audit_hook_key') } },
 	{
 		id: 'mail',
 		name: 'Mail',

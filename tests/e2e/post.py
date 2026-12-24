@@ -217,10 +217,12 @@ def arrived_outside(sent: EmailMessage) -> bytes:
     ]
 
 
-def letters_to(address: str) -> list[EmailMessage]:
-    """What somebody outside the firm has got, the newest first."""
+def letters_to(address: str, about: str = "") -> list[EmailMessage]:
+    """What somebody outside the firm has got, the newest first, not more than 50. With words of the
+    subject, only the letters that have them."""
+    query = f'to:"{address}"' + (f' subject:"{about}"' if about else "")
     parser = BytesParser(policy=email.policy.default)
-    return [parser.parsebytes(message) for message in found_outside(f'to:"{address}"')]
+    return [parser.parsebytes(message) for message in found_outside(query)]
 
 
 def certificate(name: str, port: int, starttls: bool = False) -> dict[str, Any]:

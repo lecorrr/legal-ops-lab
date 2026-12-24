@@ -1,0 +1,55 @@
+# The task manager, Vikunja. What differs between labs, and the passwords, come from compose.yaml.
+service:
+  timezone: Europe/Kyiv
+  # Accounts come from staff/people.toml and end there.
+  enableregistration: false
+  enableuserdeletion: false
+  # A link that opens the board without an account would go on working when somebody has left.
+  enablelinksharing: false
+  enablecaldav: false
+  # Whoever lost the phone with the app would be locked out for good: nobody else can take the
+  # second step away again, not even with a new password.
+  enabletotp: false
+  # For so many seconds an open page goes on working after an account has been closed.
+  jwtttlshort: 60
+  # Requests come through "edge", which says for whom.
+  ipextractionmethod: xff
+  allowiconchanges: false
+
+database:
+  type: mysql
+  database: tasks
+  user: tasks
+  maxopenconnections: 20
+
+files:
+  basepath: /srv/files
+  maxsize: 10MB
+
+mailer:
+  enabled: true
+  port: 465
+  forcessl: true
+
+log:
+  # The commands for accounts print their answer, and the log stays out of it.
+  standard: stderr
+  http: "off"
+
+ratelimit:
+  # Sign-ins from one address in a minute. An office has one address, and so has the staff tool. An
+  # account is locked after ten wrong passwords, wherever they come from.
+  noauthlimit: 60
+
+# Anybody who may write on the board could have it report everything to any address.
+webhooks:
+  enabled: false
+
+backgrounds:
+  enabled: false
+
+defaultsettings:
+  language: uk-UA
+  week_start: 1
+  email_reminders_enabled: true
+  overdue_tasks_reminders_enabled: true

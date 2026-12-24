@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0 (2026-12-24)
+
+SEO and contractors: a board for the work on the website, and an audit that writes tasks and checks that
+they were done.
+
+- The board, in Vikunja, for the office, the SEO specialist and the developer from outside. Accounts
+  come from `staff/people.toml` and end there, open sessions within a minute. Open cards go to a
+  colleague.
+- The audit opens the whole site every night, as a visitor does. For each kind of mistake it writes one
+  card with the pages, the reason, what to do and a date, for the team that can repair it. When somebody
+  says that a card is done, it looks again, and closes the card or says what is missing.
+- A brief is a table on a card: titles, descriptions, headings, new addresses. The audit says what its
+  author should look at again, among other things words that an advocate may not write, and compares the
+  site with it.
+- `make mistakes` puts a page full of mistakes on the site, `make audit` looks at everything at once,
+  and `make week` sends the summary that the office gets in Telegram on Mondays.
+- The roles `seo` and `developer` take the place of `contractor`. The developer, Максим Байда, has the
+  board and nothing else.
+- The panel "Пошук" in the editor: another title for the search results, next to the description. Old
+  addresses lead to new ones, a line each in `site/content/redirects.txt`.
+- Now and then a page took up to a minute to open. The edge opens some connections before it needs them,
+  and with Linux 6.15 or newer such a connection got stuck when nobody used it for 15 seconds. The site,
+  the CRM and the webmail take every connection at once now.
+- The text no longer jumps when the fonts arrive on a slow phone. A test measures this and the time
+  until the page can be read.
+- `make up` also restarts everything when a settings file has changed that a container reads from this
+  directory. Before, the old settings went on working until somebody noticed.
+- The edge does not offer HTTP/3 any more, which needs UDP, and that was never open. It does not listen
+  for multipath TCP either, the way in for CVE-2026-98432 on a computer whose kernel has no fix yet.
+- Guides for the board and for briefs, and a runbook for a silent audit.
+
+After an update from 0.4.1, `make up` prints a line for `/etc/hosts` with the name `tasks.fictio.test`.
+Then run `make staff` once. The lab uses about 1.5 GB of memory now.
+
 ## 0.4.1 (2026-12-24)
 
 Mail leaves the lab also while the DNS of the internet does not answer.

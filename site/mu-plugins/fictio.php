@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-foreach (['Language', 'Translations', 'Articles', 'LanguageBlocks', 'Slugs', 'Seo', 'Mail', 'Protection', 'SecondStep', 'StaffAccounts'] as $part) {
+foreach (['Language', 'Translations', 'Articles', 'LanguageBlocks', 'Slugs', 'Seo', 'Redirects', 'Mail', 'Protection', 'SecondStep', 'StaffAccounts'] as $part) {
     require_once __DIR__ . "/fictio/$part.php";
 }
 
@@ -25,6 +25,7 @@ Articles::register();
 LanguageBlocks::register();
 Slugs::register();
 Seo::register();
+Redirects::register();
 Mail::register();
 Protection::register();
 SecondStep::register();

@@ -1,7 +1,7 @@
 {
   "id": "failures",
   "name": "When a flow fails",
-  "description": "Writes to the administrator which flow stopped, where and why, and about the same fault once an hour. The four others name this one in their settings.",
+  "description": "Writes to the administrator which flow stopped, where and why, and about the same fault once an hour. The others name this one in their settings.",
   "nodes": [
     {
       "id": "a08c0fcd-6582-5546-9217-5853fa3cd602",

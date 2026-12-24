@@ -5,9 +5,9 @@
 The IT of a small remote law firm, on one computer. The firm is called Fictio. It is
 invented, and so are its lawyers, clients and matters; what runs around them is real.
 
-Version 0.4.1 has the firm's website, its CRM, its domain with DNS, certificates and mail, the
-accounts of its staff, and the automation around them. The [roadmap](#roadmap) lists the parts still
-to come.
+Version 0.5.0 has the firm's website, its CRM, its domain with DNS, certificates and mail, the
+accounts of its staff, the automation around them, and the board where the work on the website is
+done. The [roadmap](#roadmap) lists the part still to come.
 
 ![The home page of the site](docs/images/site.png)
 
@@ -65,7 +65,7 @@ A new colleague finds the invitations in the new mailbox. When somebody leaves, 
 every open session ends at once, and a colleague has the mail, the open matters and the new
 requests. `make access` shows who can open what, and which accounts nobody put on the list.
 
-**The automation** is five flows in n8n, kept in this repository like the rest of the code. The office
+**The automation** is six flows in n8n, kept in this repository like the rest of the code. The office
 reads about a new request in Telegram, and once more when nobody has answered it in time: the number,
 the practice, the deadline and a link, but not whose request it is. n8n has a key that cannot find out
 either. Another service can be told as well; there is a [guide](docs/uk/make-i-zapier.md) for the same
@@ -80,10 +80,28 @@ write to the bot is kept nowhere, because a chat is no place for the story of a 
 
 <img src="docs/images/telegram.png" alt="A reader agrees, gets an issue and can leave with one button" width="320">
 
+**The work on the website** is on one board, in Vikunja: what the office, the SEO specialist and the
+developer from outside want from each other, and what a program finds. Every night it opens all pages as
+a visitor does and looks for [typical mistakes](tasks/audit/rules.toml): links that lead nowhere, pages
+without a description or a Ukrainian version, heavy images, files from servers of strangers, promises
+that the rules of ethics forbid advocates to make. Each kind of mistake is one card for the team that
+can repair it, with the pages, the reason, what to do and a date. Whoever moves a card to "На перевірці"
+hears from the same program a minute later whether it is done, or what is still missing.
+
+![The board: cards of people and of the audit](docs/images/board.png)
+
+**A brief is a table.** The SEO specialist attaches it to a card: which page gets which title,
+description or heading, and which old address leads to which new one. The program reads it, says what to
+look at again, and compares the site with it line by line when somebody says that it is done. On Monday
+the office reads in Telegram what was done, what is open and what is late.
+
+![A card with a brief, and what the audit says about it](docs/images/brief.png)
+
 **Access** is as narrow as the job. The website can add inquiries to the CRM and do nothing
 else there, so a break-in on the site does not open the clients' files. Lawyers see their own
-inquiries, leads and matters. A password alone opens neither the CRM nor the website, and a stolen
-one for the mail does not let anybody write as somebody else.
+inquiries, leads and matters. The developer from outside has the board and nothing else, because the
+code comes as a pull request. A password alone opens neither the CRM nor the website, and a stolen one
+for the mail does not let anybody write as somebody else.
 
 ## Quick start
 
@@ -99,7 +117,7 @@ and which file in `secrets/` has which password. The names end in `.test`, which
 internet knows, so tell your computer:
 
 ```bash
-echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test mail.fictio.test outside.fictio.test" | sudo tee -a /etc/hosts
+echo "127.0.0.1 fictio.test www.fictio.test crm.fictio.test tasks.fictio.test mail.fictio.test outside.fictio.test" | sudo tee -a /etc/hosts
 ```
 
 The certificates come from an authority that `make up` creates for this lab and that is only
@@ -116,7 +134,7 @@ that waits to be sent:
 make demo
 ```
 
-Eight things to try:
+Ten things to try:
 
 1. Send a request from the trademarks page. It is in the CRM a second later, and the lawyer
    `ostap` has a mail about it within a minute.
@@ -136,6 +154,13 @@ Eight things to try:
    the CRM as `marta` and send the issue that `make demo` has prepared ([how](docs/uk/novyny.md)).
 8. Open the flows at `http://localhost:7678`, as `it@fictio.test` with the password in
    `secrets/automation_password`. The group of the office is in Telegram too, under "Fictio: звернення".
+9. Run `make mistakes`, which puts a page full of mistakes on the site, and then `make audit`. The board
+   is at `https://tasks.fictio.test:7443`. Olena from the SEO team signs in as `olena@seo.example`, and
+   the letter with which she chooses a password is at `https://outside.fictio.test:7443`. Repair
+   something on the page, as `admin` or as Olena, who may edit the site too. Move its card to
+   "На перевірці", and see what comes back.
+10. Write a card of your own and attach [docs/uk/tz-zrazok.csv](docs/uk/tz-zrazok.csv) to it. A minute
+    later the card has a list of pages and a comment.
 
 A mail program on this computer needs two more names, and the settings from
 [docs/uk/poshta.md](docs/uk/poshta.md):
@@ -145,10 +170,10 @@ printf "10.213.7.4 smtp.fictio.test\n10.213.7.5 imap.fictio.test\n" | sudo tee -
 ```
 
 `make down` stops the lab and keeps its data; until then it comes back by itself after a restart
-or a power cut. It uses about 1.3 GB of memory, half of it for n8n. Ports 7443, 7080 and 7678 are open
-on this computer only. The containers use the network 10.213.7.0/26, and so does this computer to reach
-the mail server and the name server. To change them, put `HTTPS_PORT`, `HTTP_PORT`, `AUTOMATION_PORT` and
-`NETWORK` (the first three numbers, `10.213.7`) in a file called `.env`.
+or a power cut. It uses about 1.5 GB of memory, a third of it for n8n. Ports 7443, 7080 and 7678 are
+open on this computer only. The containers use the network 10.213.7.0/26, and so does this computer to
+reach the mail server and the name server. To change them, put `HTTPS_PORT`, `HTTP_PORT`,
+`AUTOMATION_PORT` and `NETWORK` (the first three numbers, `10.213.7`) in a file called `.env`.
 
 ## Checks
 
@@ -158,13 +183,14 @@ make browser   # once: the browser for the end-to-end tests
 make test      # starts a second, empty lab, tests it from outside and removes it
 ```
 
-The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, a reader, the website and
-an intruder do: they send the form with and without its script, stop the CRM in the middle, forge
-mail, guess passwords, try the keys of the programs on everything they should not open, let a colleague
-come and leave, and let readers subscribe, block the bot and change their minds. They take a quarter of
-an hour and need 3 GB of free memory and [uv](https://docs.astral.sh/uv/).
-`E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome you have instead of the downloaded one.
-The pipeline runs `make check` and `make test` too.
+The end-to-end tests use the lab as a visitor, an editor, a lawyer, a client, a reader, a contractor,
+the website and an intruder do: they send the form with and without its script, stop the CRM in the
+middle, forge mail, guess passwords, try the keys of the programs on everything they should not open,
+let a colleague come and leave, let readers subscribe, block the bot and change their minds, and say
+that a card is done when it is not. They also open the site on a slow phone and measure how long it
+takes. All of it takes a quarter of an hour and needs 3 GB of free memory and
+[uv](https://docs.astral.sh/uv/). `E2E_BROWSER=/usr/bin/google-chrome make test` uses the Chrome you
+have instead of the downloaded one. The pipeline runs `make check` and `make test` too.
 
 ## Where things are
 
@@ -176,23 +202,26 @@ telegram/   a stand-in for Telegram, and the program that asks Telegram for mess
 dns/        the zones, and the name server that answers from them
 mail/       the mail server: Postfix, Dovecot, Rspamd
 staff/      the list of people, and the program that opens and closes their accounts
+tasks/      the board, and the audit that looks at the site and writes cards
 webmail/    the settings of Roundcube
 ca/         the certificate authority
 edge/       Caddy, the way in to everything that has a name
 db/         one database and one account per application
 scripts/    what the Makefile calls
-tests/      unit tests (php, staff, automation) and end-to-end tests (e2e)
+tests/      unit tests (php, staff, automation, tasks) and end-to-end tests (e2e)
 docs/       runbooks, and guides for the staff (in Ukrainian)
 ```
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the parts, the decisions and the threat model
 - [docs/runbook.md](docs/runbook.md): what to do when requests do not reach the CRM, when mail
-  does not arrive, when Telegram is silent, when a certificate runs out, and when somebody joins, leaves
-  or loses a laptop
+  does not arrive, when Telegram or the audit is silent, when a certificate runs out, and when somebody
+  joins, leaves or loses a laptop
 - [docs/real-domain.md](docs/real-domain.md): what changes with a real domain, a mail server on
   the internet or Google Workspace, and a real bot
 - [docs/uk/pershyi-den.md](docs/uk/pershyi-den.md): the first day of a new colleague
 - [docs/uk/redaktoru.md](docs/uk/redaktoru.md): how to add a page, a form or an article
+- [docs/uk/zavdannia.md](docs/uk/zavdannia.md): the board, for the developer, the SEO specialist and the
+  office: how to write a task, how to write a brief, and when it counts as done
 - [docs/uk/poshta.md](docs/uk/poshta.md): how to read and write mail, in the browser and elsewhere
 - [docs/uk/novyny.md](docs/uk/novyny.md): how to send an issue of the news
 - [docs/uk/make-i-zapier.md](docs/uk/make-i-zapier.md): n8n, Make or Zapier, and the same flow in each
@@ -200,10 +229,8 @@ docs/       runbooks, and guides for the staff (in Ukrainian)
 
 ## Roadmap
 
-- 0.5, SEO and contractors: an audit that opens tasks for the developer and the SEO team and
-  checks that they were done
-- 0.6, uptime and AI: alerts, restores on a timer, and an assistant that answers staff from
-  the firm's own instructions
+0.6, uptime and AI: alerts, restores on a timer, and an assistant that answers staff from the firm's own
+instructions.
 
 ## Not for production as it is
 

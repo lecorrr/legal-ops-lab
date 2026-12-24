@@ -23,6 +23,7 @@ class Fake:
     title: str
     estate: str = "the open work"
     default_heir: str = "the intake manager"
+    tells_sign_ins: bool = True
 
     @property
     def technical(self) -> Mapping[str, str]:
@@ -43,6 +44,7 @@ class Fake:
 
 MAIL = Fake("mail", "the mailbox", "nobody")
 CRM = Fake("CRM")
+BOARD = Fake("board", "the open cards", "the team", tells_sign_ins=False)
 
 
 def by_login(*accounts: Account) -> dict[str, Account]:
@@ -60,6 +62,11 @@ def test_only_what_differs_is_changed(tmp_path: Path) -> None:
     [step] = compare(by_login(after), by_login(before), staff_from(tmp_path))
     assert (step.action, step.account) == (Action.CHANGE, after)
     assert step.changes == ("role Intake manager → Lawyer", "practices +it-contracts -other")
+
+
+def test_a_name_that_a_system_does_not_tell_is_no_difference(tmp_path: Path) -> None:
+    found = by_login(replace(BORYS, name=None))
+    assert compare(by_login(BORYS), found, staff_from(tmp_path)) == []
 
 
 def test_a_second_step_that_somebody_switched_off_comes_back(tmp_path: Path) -> None:
@@ -138,11 +145,19 @@ equipment = ["ThinkPad, №8", "ключ, №9"]
     ]
 
 
+def test_whoever_gets_one_more_account_has_the_equipment_already(tmp_path: Path) -> None:
+    plan = [(BOARD, [Step(Action.OPEN, Account("borys", role="SEO"))])]
+    words = list(work_by_hand(plan, staff_from(tmp_path), untold=()))
+    assert words == ["Борис Клен: the board wrote to borys@fictio.test"]
+
+
 def test_the_report_shows_those_who_should_not_be_there(tmp_path: Path) -> None:
     used = replace(BORYS, last_sign_in=datetime(2027, 1, 16, 8, 30, tzinfo=UTC))
     strangers = (Account("petro", role="API key"), Account("roman"))
     accounts = by_login(Account("admin"), used, *strangers)
-    report = list(access_in_words([(CRM, accounts)], staff_from(tmp_path, BORYS_LEFT)))
+    on_the_board = by_login(Account("borys", None, "borys@fictio.test", "SEO"))
+    found = [(CRM, accounts), (BOARD, on_the_board)]
+    report = list(access_in_words(found, staff_from(tmp_path, BORYS_LEFT)))
     seen = datetime(2027, 1, 16, 8, 30, tzinfo=UTC).astimezone()
     assert report == [
         "Анна Гай (anna), boss",
@@ -150,6 +165,7 @@ def test_the_report_shows_those_who_should_not_be_there(tmp_path: Path) -> None:
         "",
         "Борис Клен (borys), gone since 2027-01-15",
         f"  CRM      Lawyer; last seen {seen:%Y-%m-%d %H:%M}",
+        "  board    SEO, a password alone opens it",
         "",
         "Programs and emergencies",
         "  CRM      admin, for emergencies; not seen yet",

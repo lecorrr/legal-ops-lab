@@ -1,0 +1,19 @@
+# The board for the work on the website, and what each team may do there. Who belongs to which
+# team is in staff/people.toml.
+
+title = "Сайт"
+code = "WEB"
+description = """
+Усе, що треба зробити на сайті фірми. \
+[Як це працює](https://github.com/lecorrr/legal-ops-lab/blob/main/docs/uk/zavdannia.md)
+"""
+
+# The first one gets new cards. What comes to the third one, the audit of the site looks at.
+columns = ["Черга", "У роботі", "На перевірці", "Зроблено"]
+
+# "write" is for cards. "admin" can change the board as well, and who sees it.
+[teams]
+"Адміністратори" = "admin"
+"Офіс" = "write"
+"Розробка" = "write"
+"SEO" = "write"

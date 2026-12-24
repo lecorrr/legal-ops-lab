@@ -4,6 +4,7 @@
 - [Mail does not arrive](#mail-does-not-arrive)
 - [Telegram is silent](#telegram-is-silent)
 - [An issue of the news has to be stopped](#an-issue-of-the-news-has-to-be-stopped)
+- [The audit of the site is silent, or wrong](#the-audit-of-the-site-is-silent-or-wrong)
 - [A certificate runs out](#a-certificate-runs-out)
 - [Somebody joins, leaves or loses a password](#somebody-joins-leaves-or-loses-a-password)
 - [The signing key has to be changed](#the-signing-key-has-to-be-changed)
@@ -197,6 +198,52 @@ docker compose stop crm-daemon automation
 
 After the repair, set the status first and then start both again with `make up`.
 
+## The audit of the site is silent, or wrong
+
+**How you notice.** Somebody has moved a card to "На перевірці", and nothing happens for more than two
+minutes. Or there was no summary of the week in Telegram on Monday.
+
+**What it means for the firm.** The site works, and so does the board. Nobody checks meanwhile what is
+said to be done, so tell the contractors to leave their cards where they are.
+
+### Look
+
+```bash
+docker compose ps audit tasks
+```
+
+```bash
+docker compose logs --tail 50 audit
+```
+
+`audit` is `unhealthy` when it has not finished a round for ten minutes.
+
+### Repair
+
+| What the log says | Cause | What to do |
+|---|---|---|
+| `The site has trouble, so nothing was looked at` | a page answers with an error, or does not answer at all | open the address from the log. `docker compose logs --tail 50 site`, then `docker compose up -d --wait`. The audit goes on by itself |
+| `The board has no На перевірці`, or another column | somebody gave it another name or deleted it | `make up` |
+| the same, with all four columns | an administrator has deleted the board | any administrator finds it in "Кошик" on the left for 30 days, and brings it back with everything on it. Do that before `make up`, which would begin an empty one |
+| `The task manager does not answer: 412`, `This account is locked` | somebody has guessed at the password of the account `audit` | `make up`, which opens it again |
+| `The task manager does not answer`, anything else | `tasks` is down | `docker compose logs --tail 50 tasks`, then `docker compose up -d --wait` |
+
+Then look at everything at once, and do not wait for the night:
+
+```bash
+make audit
+```
+
+**It finds a mistake where there is none.** Write the address under `except` in the section of that rule
+in `tasks/audit/rules.toml`, with the reason behind it, and run `make up`. The card closes at the next
+look. A limit that does not fit the site, such as the weight of a page, is at the top of the same file.
+
+**Somebody has deleted a card.** It is in "Кошик" for 30 days. When it was one of the audit's and the
+mistake is still there, the audit writes a new one next night.
+
+**Somebody got no invitation to the board, or it has run out.** "Поновити пароль?" on the sign-in page
+sends another one. So does `make new-password NAME=olena`.
+
 ## A certificate runs out
 
 **How you notice.** Browsers and mail programs warn, and the CRM gets no requests. Certificates live
@@ -237,9 +284,9 @@ docker compose restart smtp mailboxes
 make staff
 ```
 
-It shows what will change, asks, and does it in the mail, the CRM and on the website. When one of
-them does not answer, nothing is changed. When it fails in the middle, it says where. Run it again
-after the repair: it compares anew and does only what is still missing.
+It shows what will change, asks, and does it in the mail, the CRM, on the website and on the board. When
+one of them does not answer, nothing is changed. When it fails in the middle, it says where. Run it
+again after the repair: it compares anew and does only what is still missing.
 
 - **Joins:** a new section at the end of the list. At the end `make staff` says where the password of
   the mailbox is. Tell it to its owner in person or by phone, and then delete the file: the mail
@@ -250,10 +297,15 @@ after the repair: it compares anew and does only what is still missing.
   gets the mail that comes from then on, can read the old mailbox in the folder "Колеги", and has the
   open matters, clients and new requests. Finished matters keep their lawyer, and the intake manager
   sees them. The section stays in the list, because the address still has to lead somewhere.
+- **Comes from outside,** a developer or an agency: a section with an `email` of their own instead of
+  `addresses`, the role `developer` or `seo`, and `leaves` from the first day on. The invitations go to
+  that email, and [docs/uk/zavdannia.md](uk/zavdannia.md) says how to begin. Until the day comes,
+  `successor` may be missing. With one, the open cards go to that person, and without they wait for the
+  next one of the team.
 - **Comes back:** take the two lines out.
 - **Gets another role:** change `role`. What the new role does not open is closed.
-- **Forgot the password of the CRM or the website:** no work for you. "Забули пароль?" on the sign-in
-  page sends a link.
+- **Forgot the password of the CRM, the website or the board:** no work for you. "Забули пароль?" on the
+  sign-in page sends a link, and on the board "Поновити пароль?" does.
 - **Forgot the password of the mailbox, lost the phone or the computer, or typed a password into a
   strange page:** keep the logs, and then end everything at once:
 

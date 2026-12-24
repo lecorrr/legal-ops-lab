@@ -16,7 +16,8 @@ class Account:
     """
 
     login: str
-    name: str = ""
+    # None when a system has names and does not tell them.
+    name: str | None = ""
     email: str = ""
     role: str = ""
     addresses: frozenset[str] = frozenset()
@@ -73,7 +74,7 @@ def compare(
 def _differences(before: Account, after: Account) -> Iterator[str]:
     for attribute in fields(Account):
         old, new = getattr(before, attribute.name), getattr(after, attribute.name)
-        if not attribute.compare or old == new:
+        if not attribute.compare or old is None or old == new:
             continue
         if attribute.name == "has_second_step":
             yield "a second step at sign-in" if new else "no second step at sign-in"

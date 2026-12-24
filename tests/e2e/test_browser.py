@@ -5,7 +5,7 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from lab import SITE, Crm, Site, new_request, secret
+from lab import SITE, Crm, Site, new_request, secret, wait_for, wp
 from post import Mailbox, link_in
 
 
@@ -65,6 +65,32 @@ def test_fits_a_phone(page: Page, path: str) -> None:
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
 
 
+# What Google counts for a page on a phone, and what it calls good: the largest thing on the screen
+# is there within 2.5 seconds, and nothing jumps while the rest comes.
+MEASURE = """() => new Promise((tell) => {
+    const seen = { painted: 0, moved: 0 };
+    new PerformanceObserver((list) => {
+        seen.painted = list.getEntries().at(-1).startTime;
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+    new PerformanceObserver((list) => {
+        list.getEntries().forEach((shift) => { seen.moved += shift.value; });
+    }).observe({ type: 'layout-shift', buffered: true });
+    setTimeout(() => tell(seen), 500);
+})"""
+
+
+@pytest.mark.parametrize("path", ["/", "/en/", "/trademarks/", "/articles/komu-nalezhyt-kod/"])
+def test_opens_fast_on_a_slow_phone(page: Page, path: str) -> None:
+    phone = page.context.new_cdp_session(page)
+    phone.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+    slow_4g = {"latency": 150, "downloadThroughput": 200_000, "uploadThroughput": 90_000}
+    phone.send("Network.emulateNetworkConditions", {"offline": False, **slow_4g})
+    page.goto(SITE + path)
+    seen = page.evaluate(MEASURE)
+    assert 0 < seen["painted"] < 2500
+    assert seen["moved"] < 0.1
+
+
 def test_the_menu_opens_on_a_phone(page: Page) -> None:
     page.goto(f"{SITE}/en/")
     page.get_by_role("button", name="Open menu").click()
@@ -80,17 +106,51 @@ def test_a_colleague_chooses_a_password_for_the_crm(page: Page) -> None:
     expect(page.get_by_text("Пароль було змінено.")).to_be_visible()
 
 
+def sign_in(page: Page) -> None:
+    page.goto(f"{SITE}/wp-login.php")
+    page.locator("#user_login").fill("admin")
+    page.locator("#user_pass").fill(secret("site_admin_password"))
+    page.locator("#wp-submit").click()
+    page.wait_for_url("**/wp-admin/")
+
+
+@pytest.fixture
+def page_of_the_editor() -> Iterator[str]:
+    fields = ["--post_title=Аудит договорів", "--post_content=Перевіримо.", "--post_status=publish"]
+    number = wp("post", "create", "--post_type=page", *fields, "--porcelain").strip()
+    yield number
+    wp("post", "delete", number, "--force")
+
+
+def test_an_editor_writes_what_a_search_engine_shows(
+    page: Page, site: Site, page_of_the_editor: str
+) -> None:
+    page.set_viewport_size({"width": 1400, "height": 1000})
+    sign_in(page)
+    page.goto(f"{SITE}/wp-admin/post.php?post={page_of_the_editor}&action=edit")
+    # The welcome, which everybody sees once.
+    page.get_by_role("dialog").wait_for()
+    page.keyboard.press("Escape")
+    page.locator(".components-panel__body-title", has_text="Пошук").click()
+    title = "Аудит договорів для IT-компаній за два дні"
+    page.get_by_label("Заголовок у пошуку").fill(title)
+    page.get_by_label("Опис", exact=True).fill("Прочитаємо договір і скажемо, що в ньому не так.")
+    page.keyboard.press("Control+s")
+    path = "/audyt-dohovoriv/"
+    wait_for(lambda: site.page(path).title == title, "the new title")
+    shown = site.page(path)
+    assert shown.headings == ["Аудит договорів"]
+    assert shown.meta["og:title"] == title
+    assert shown.meta["description"] == "Прочитаємо договір і скажемо, що в ньому не так."
+
+
 def test_a_false_alarm_is_released_from_the_list_of_requests(
     page: Page, site: Site, crm: Crm
 ) -> None:
     request = new_request(website="https://spam.example", message="Це не спам, я просто поспішав.")
     site.send(site.open_form() | request)
 
-    page.goto(f"{SITE}/wp-login.php")
-    page.locator("#user_login").fill("admin")
-    page.locator("#user_pass").fill(secret("site_admin_password"))
-    page.locator("#wp-submit").click()
-    page.wait_for_url("**/wp-admin/")
+    sign_in(page)
     page.goto(f"{SITE}/wp-admin/admin.php?page=legal-intake")
 
     # Only suspected spam shows its text here; people read requests in the CRM.

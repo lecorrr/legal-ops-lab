@@ -17,11 +17,11 @@ if current="$(docker network inspect --format '{{json .IPAM.Config}}' "$network"
     docker compose down --remove-orphans
 fi
 
-# Programs read their passwords and keys when they start, and Compose does not notice that one has
-# been replaced. Without this an old password would go on working.
+# Programs read their passwords, keys and settings when they start, and Compose does not notice that
+# one of these files has been replaced. Without this an old password would go on working.
 start=(docker compose up --build --detach --wait --remove-orphans)
-checksum="$(find secrets -maxdepth 1 -type f ! -name .started-with -exec sha256sum {} + \
-    | sort | sha256sum)"
+checksum="$(sed -nE "s#^ +(source|file): ($PWD/.*)#\2#p" <<< "$config" | sort --unique \
+    | xargs --delimiter '\n' sha256sum | sha256sum)"
 
 if [[ ! -e secrets/.started-with || $(< secrets/.started-with) != "$checksum" ]]; then
     start+=(--force-recreate)
@@ -35,8 +35,8 @@ scripts/addresses.sh
 if ! docker compose exec -T mailboxes test -s /srv/accounts/list; then
     python3 -m staff apply --yes > /dev/null
     echo
-    echo "Everybody in staff/people.toml has their accounts now. Whoever got a new one in the CRM or on"
-    echo "the website finds an invitation in the mailbox."
+    echo "Everybody in staff/people.toml has their accounts now. Whoever got a new one in the CRM, on the"
+    echo "website or on the board finds an invitation in the mailbox."
 fi
 
 status=0

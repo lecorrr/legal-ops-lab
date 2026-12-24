@@ -10,6 +10,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from tasks.board import read_plan
+
 DOMAIN = "fictio.test"
 
 # Clients write to office@, other mail servers expect postmaster@ and abuse@, and the reports about
@@ -23,7 +25,9 @@ GENERAL_PRACTICE = "other"
 SITE_ROLES = ("administrator", "editor", "author", "contributor")
 
 # Accounts of programs, and the ones for emergencies.
-RESERVED_LOGINS = ("admin", "crm", "site", "system", "website")
+RESERVED_LOGINS = (
+    "admin", "audit", "automation", "crm", "news", "site", "system", "tasks", "website"
+)  # fmt: skip
 
 _CRM_SETUP = Path(__file__).parents[1] / "crm/module/Resources/setup"
 _NAME = re.compile(r"[a-z][a-z0-9-]{1,30}")
@@ -39,6 +43,7 @@ class Role:
     name: str = ""
     crm: str = ""
     site: str = ""
+    board: str = ""
 
 
 @dataclass(frozen=True)
@@ -176,13 +181,18 @@ def _known_to_the_crm(file: str, field: str) -> list[str]:
 
 
 def _read_role(name: str, section: _Section) -> Role:
-    role = Role(name, crm=section.text("crm"), site=section.text("site"))
+    role = Role(
+        name, crm=section.text("crm"), site=section.text("site"), board=section.text("board")
+    )
     crm_roles = ["admin", *_known_to_the_crm("roles.json", "name")]
+    teams = read_plan().teams
 
     if role.crm and role.crm not in crm_roles:
         section.complain(f'the CRM has no role "{role.crm}". There are: {", ".join(crm_roles)}')
     if role.site and role.site not in SITE_ROLES:
         section.complain(f'the site has no role "{role.site}". There are: {", ".join(SITE_ROLES)}')
+    if role.board and role.board not in teams:
+        section.complain(f'the board has no team "{role.board}". There are: {", ".join(teams)}')
     section.finish()
     return role
 

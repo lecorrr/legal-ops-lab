@@ -26,6 +26,11 @@ x-healthcheck: &healthcheck
   start_period: 120s
   start_interval: 2s
 
+# Programs in Go also listen for multipath TCP unless they are told not to. Nobody here needs it, and
+# it is the way in for CVE-2026-98432 when the kernel has no fix yet.
+x-go: &go
+  GODEBUG: multipathtcp=0
+
 # Three containers run the CRM's image and three the site's. One of each three builds it, and the
 # others must not look for it on Docker Hub.
 x-crm: &crm
@@ -62,6 +67,7 @@ x-crm: &crm
     LEGAL_HOOK_URL: http://automation:5678/webhook/new-inquiry
     LEGAL_HOOK_KEY_FILE: /run/secrets/automation_hook_key
   volumes:
+    - ./edge/apache.conf:/etc/apache2/conf-enabled/edge.conf:ro
     - crm-data:/var/www/html/data
     - crm-custom:/var/www/html/custom/Espo/Custom
     - crm-client-custom:/var/www/html/client/custom
@@ -92,6 +98,7 @@ x-site: &site
     CRM_URL: https://crm.fictio.test:${HTTPS_PORT:-7443}
     TELEGRAM_BOT_URL: ${TELEGRAM_BOT_URL:-https://outside.fictio.test:${HTTPS_PORT:-7443}/telegram/}
   volumes:
+    - ./edge/apache.conf:/etc/apache2/conf-enabled/edge.conf:ro
     - site-uploads:/usr/src/wordpress/wp-content/uploads
   read_only: true
   tmpfs: [/tmp, /run/apache2, /run/lock/apache2]
@@ -119,6 +126,29 @@ x-mail: &mail
   init: true
   read_only: true
   cap_drop: [ALL]
+
+# The task manager, and our own programs around it.
+x-tasks: &tasks
+  <<: *service
+  image: legal-ops-lab/tasks:${VERSION:-dev}
+  init: true
+  environment:
+    <<: *go
+    VIKUNJA_SERVICE_PUBLICURL: https://tasks.fictio.test:${HTTPS_PORT:-7443}
+    VIKUNJA_SERVICE_SECRET_FILE: /run/secrets/tasks_key
+    VIKUNJA_DATABASE_HOST: db
+    VIKUNJA_DATABASE_PASSWORD_FILE: /run/secrets/tasks_db_password
+    VIKUNJA_MAILER_HOST: smtp.fictio.test
+    VIKUNJA_MAILER_USERNAME: tasks@fictio.test
+    VIKUNJA_MAILER_PASSWORD_FILE: /run/secrets/tasks_mail_password
+    VIKUNJA_MAILER_FROMEMAIL: tasks@fictio.test
+    # The mail server's certificate is checked against this.
+    SSL_CERT_FILE: /run/secrets/ca.crt
+  dns: *dns
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  secrets: [ca.crt, tasks_key, tasks_db_password, tasks_mail_password, tasks_audit_password]
 
 # A bot of your own: its token in secrets/telegram_token, and in .env the three TELEGRAM_ variables
 # from docs/real-domain.md.
@@ -181,6 +211,7 @@ services:
     <<: *service
     image: caddy:2.11.9-alpine
     environment:
+      <<: *go
       # As long as the short-lived certificates of Let's Encrypt.
       CERT_LIFETIME: ${CERT_LIFETIME:-160h}
     dns: *dns
@@ -205,7 +236,7 @@ services:
     <<: *service
     image: caddy:2.11.9-alpine
     environment:
-      <<: *certificates
+      <<: [*certificates, *go]
       HTTPS_PORT: ${HTTPS_PORT:-7443}
       HTTP_PORT: ${HTTP_PORT:-7080}
     ports:
@@ -231,7 +262,7 @@ services:
       test:
         - CMD-SHELL
         - |
-          for name in "" www. crm. mail. outside.; do
+          for name in "" www. crm. mail. tasks. outside.; do
               wget -q --no-check-certificate -O /dev/null \
                   "https://$${name}fictio.test:$$HTTPS_PORT/edge-health" || exit 1
           done
@@ -259,7 +290,7 @@ services:
     entrypoint: /databases.sh
     volumes:
       - ./db/databases.sh:/databases.sh:ro
-    secrets: [db_root_password, site_db_password, crm_db_password]
+    secrets: [db_root_password, site_db_password, crm_db_password, tasks_db_password]
     depends_on:
       db: {condition: service_healthy}
 
@@ -341,7 +372,9 @@ services:
     build: mail
     command: smtp
     hostname: smtp
-    environment: *certificates
+    environment:
+      <<: *certificates
+      TASKS_ADDRESS: ${NETWORK:-10.213.7}.9
     dns: *dns
     volumes:
       - mail-queue:/var/spool/postfix
@@ -380,6 +413,7 @@ services:
       - crm_mail_password
       - news_mail_password
       - automation_mail_password
+      - tasks_mail_password
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.5"}}
     depends_on:
       ca: {condition: service_healthy}
@@ -413,6 +447,7 @@ services:
       EDGE_ADDRESS: ${NETWORK:-10.213.7}.3
     dns: *dns
     volumes:
+      - ./edge/apache.conf:/etc/apache2/conf-enabled/edge.conf:ro
       - ./webmail/config.php:/var/roundcube/config/fictio.php:ro
       - ./webmail/php.ini:/usr/local/etc/php/conf.d/zz-fictio.ini:ro
       - webmail-data:/var/roundcube/db
@@ -430,8 +465,51 @@ services:
     hostname: mx.klient.test
     dns: *dns
     environment:
+      <<: *go
       MP_MAX_MESSAGES: "1000"
     networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.6"}}
+
+  tasks:
+    <<: *tasks
+    build: tasks
+    volumes:
+      - tasks-files:/srv/files
+    networks: {default: {ipv4_address: "${NETWORK:-10.213.7}.9"}}
+    depends_on:
+      databases: {condition: service_completed_successfully}
+      dns: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python3, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:3456/health')"]
+
+  tasks-setup:
+    <<: *tasks
+    pull_policy: never
+    restart: "no"
+    command: [python3, -m, tasks.setup]
+    depends_on:
+      tasks: {condition: service_healthy}
+
+  # Looks at the site as a visitor does, and writes on the board what is wrong with it.
+  audit:
+    <<: *tasks
+    pull_policy: never
+    command: [python3, -m, tasks.audit]
+    environment:
+      SITE_URL: https://www.fictio.test:${HTTPS_PORT:-7443}
+      TASKS_URL: https://tasks.fictio.test:${HTTPS_PORT:-7443}
+      WEEK_URL: http://automation:5678/webhook/site-week
+      # How often it looks whether somebody waits for an answer.
+      ROUND_SECONDS: ${ROUND_SECONDS:-60}
+      SSL_CERT_FILE: /run/secrets/ca.crt
+    secrets: [ca.crt, tasks_audit_password, audit_hook_key]
+    depends_on:
+      tasks-setup: {condition: service_completed_successfully}
+      site: {condition: service_healthy}
+      edge: {condition: service_healthy}
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, "find /tmp/last-round -mmin -10 | grep -q ."]
 
   # Everybody who has Telegram, played by one person in a browser.
   telegram:
@@ -497,6 +575,7 @@ services:
       - automation_api_key
       - automation_hook_key
       - automation_mail_password
+      - audit_hook_key
       - telegram_token
       - telegram_updates_key
     healthcheck:
@@ -534,6 +613,7 @@ volumes:
   webmail-data:
   automation-data:
   telegram-data:
+  tasks-files:
 
 secrets:
   ca.crt: {file: secrets/ca.crt}
@@ -560,3 +640,8 @@ secrets:
   automation_mail_password: {file: secrets/automation_mail_password}
   telegram_token: {file: secrets/telegram_token}
   telegram_updates_key: {file: secrets/telegram_updates_key}
+  tasks_key: {file: secrets/tasks_key}
+  tasks_db_password: {file: secrets/tasks_db_password}
+  tasks_mail_password: {file: secrets/tasks_mail_password}
+  tasks_audit_password: {file: secrets/tasks_audit_password}
+  audit_hook_key: {file: secrets/audit_hook_key}

@@ -138,6 +138,33 @@ def test_plain_http_leads_to_https() -> None:
     assert httpx.URL(response.headers["location"]) == f"{SITE}/contacts/"
 
 
+# The edge opens some connections before it needs them. Linux looks after an unused one, here after
+# only a second, and then comes the first request.
+FIRST_WAITS_THEN_ASKS = """
+import socket, sys, time
+
+connections = []
+for place in sys.argv[1:]:
+    host, port = place.split(":")
+    connection = socket.create_connection((host, int(port)), timeout=5)
+    connection.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 1)
+    connections.append(connection)
+time.sleep(1.5)
+for connection in connections:
+    connection.sendall(b"GET / HTTP/1.1\\r\\nHost: lab\\r\\n\\r\\n")
+    print(connection.recv(8).decode())
+"""
+
+
+def test_a_connection_that_was_opened_early_does_not_get_stuck() -> None:
+    programs = ["site:80", "crm:80", "webmail:8000"]
+    answers = compose(
+        "exec", "-T", "audit", "python3", "-c", FIRST_WAITS_THEN_ASKS, *programs
+    ).split()
+    assert answers == ["HTTP/1.1"] * len(programs)
+
+
 def test_the_code_of_the_site_cannot_be_changed_from_inside() -> None:
     command = "touch wp-content/plugins/legal-intake/x.php || touch index2.php || echo refused"
     assert compose("exec", "-T", "site", "sh", "-c", command).strip() == "refused"

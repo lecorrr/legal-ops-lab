@@ -17,6 +17,7 @@ crm = "Lawyer"
 
 [roles.contractor]
 site = "editor"
+board = "SEO"
 
 [people.anna]
 name = "Анна Гай"

@@ -96,6 +96,31 @@ Everything works from a computer at home, because the lab asks Telegram and not 
 Whoever is in the group sees the number, the practice and the deadline of every request, so look who is
 in it when somebody leaves the firm. `make staff` does not know about Telegram.
 
+## Search engines
+
+- Add the site to [Search Console](https://support.google.com/webmasters/answer/34592) as a property of
+  the type "Domain". Google gives a `TXT` record for the zone, and the property then covers every name
+  and language. Hand in `https://www.example.com.ua/wp-sitemap.xml` there.
+- The SEO specialist gets [a role of "Full"](https://support.google.com/webmasters/answer/7687615) there
+  with an account of their own, and the firm stays the owner. `make staff` does not know about it, so
+  take it away by hand on the last day.
+- A site that replaces another one inherits its addresses. Export the pages with visitors from the old
+  property, write them into a table with the columns `Сторінка` and `Переадресація на`, and attach it to
+  a card for the developer. The audit says when every one of them leads somewhere.
+- The page with the mistakes (`make mistakes`) belongs to the lab. Do not put it on a real site.
+
+## The developer
+
+- Protect the branch `main` on GitHub: changes come as pull requests, with a green pipeline and a
+  review. Then nobody puts anything on the server that nobody else has read.
+- Pull requests from outside get no secrets from GitHub, and this pipeline needs none.
+
+## HTTP/3
+
+The edge speaks HTTP/1.1 and HTTP/2, because HTTP/3 needs UDP and the lab opens only TCP. On a server
+open the port 443 for UDP as well (`443:443/udp` in the ports of `edge`) and delete the lines `servers`
+and `protocols` in `edge/Caddyfile`. Phones on a bad connection gain most.
+
 ## DMARC in three steps
 
 `p=reject` on the first day also refuses the forgotten accounting program. So:
@@ -107,6 +132,9 @@ in it when somebody leaves the firm. `make staff` does not know about Telegram.
 
 ## One server for everything
 
+- The kernel first. [CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432) can let a stranger take
+  over a server through an open port. Ubuntu 26.04 has the fix in `7.0.0-43` and 24.04 in `6.8.0-149`.
+  `uname -r` says what is running, and a server that was updated runs the old one until it is restarted.
 - `git grep -l fictio.test` lists the files with the name of the domain.
 - In `.env`: `HTTPS_PORT=443` and `HTTP_PORT=80`.
 - In `compose.yaml`, `127.0.0.1:` goes from the ports of `edge`, `smtp` gets the ports 25 and 465,

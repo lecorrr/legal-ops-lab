@@ -52,6 +52,7 @@ def test_the_successor_gets_the_addresses_and_practices(tmp_path: Path) -> None:
         ('"office"', '"office@fictio.test"', "write only what comes before the @"),
         ('crm = "Lawyer"', 'crm = "Jurist"', 'the CRM has no role "Jurist"'),
         ('site = "editor"', 'site = "boss"', 'the site has no role "boss"'),
+        ('board = "SEO"', 'board = "CEO"', 'the board has no team "CEO"'),
         ('crm = "admin"', 'crm = "Lawyer"', "Nobody who is here is an administrator"),
         ("[roles.boss]", "[role.boss]", 'does not know the field "role"'),
     ],

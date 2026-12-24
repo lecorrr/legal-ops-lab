@@ -4,21 +4,27 @@
 [roles.administrator]
 crm = "admin"
 site = "administrator"
+board = "Адміністратори"
 
 [roles.intake-manager]
 crm = "Intake manager"
 site = "editor"
+board = "Офіс"
 
 [roles.lawyer]
 crm = "Lawyer"
 
-[roles.contractor]
+[roles.seo]
 site = "editor"
+board = "SEO"
+
+[roles.developer]
+board = "Розробка"
 
 [people.taras]
 name = "Тарас Ліщина"
 role = "administrator"
-addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm", "automation"]
+addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm", "automation", "tasks"]
 
 [people.marta]
 name = "Марта Гнатюк"
@@ -43,6 +49,12 @@ practices = ["companies-abroad"]
 
 [people.olena]
 name = "Олена Синиця"
-role = "contractor"
+role = "seo"
 email = "olena@seo.example"
+leaves = 2099-01-01
+
+[people.maksym]
+name = "Максим Байда"
+role = "developer"
+email = "maksym@code.example"
 leaves = 2099-01-01

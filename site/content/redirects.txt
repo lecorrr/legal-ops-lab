@@ -1,0 +1,5 @@
+# The address a page had, and the one it has now. Links from other sites and from search engines
+# go on working. Both begin and end with a slash:
+#
+#     /stara-adresa/ /nova-adresa/
+/subscribe/ /pidpyska/

@@ -18,7 +18,7 @@ secret() {
 MYSQL_PWD="$(secret db_root_password)"
 export MYSQL_PWD
 
-for name in site crm; do
+for name in site crm tasks; do
     password="$(secret "${name}_db_password")"
 
     mariadb --host=db --user=root <<SQL

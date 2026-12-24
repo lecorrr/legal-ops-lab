@@ -67,7 +67,7 @@
 							"fontFamily": "Contract Serif",
 							"fontWeight": "400",
 							"fontStyle": "normal",
-							"fontDisplay": "swap",
+							"fontDisplay": "optional",
 							"src": ["file:./assets/fonts/contract-serif.woff2"]
 						}
 					]

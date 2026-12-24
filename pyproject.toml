@@ -1,12 +1,12 @@
 [project]
 name = "legal-ops-lab"
-version = "0.4.1"
-description = "The staff tool, the Telegram programs and the tests. Only the tests need these packages."
+version = "0.5.0"
+description = "The staff tool, the programs around Telegram and the board, and the tests. Only the tests need these packages."
 requires-python = ">=3.12"
-dependencies = ["dkimpy", "dnspython", "httpx", "playwright", "pytest"]
+dependencies = ["dkimpy", "dnspython", "httpx", "openpyxl", "playwright", "pytest"]
 
 [dependency-groups]
-dev = ["mypy", "ruff"]
+dev = ["mypy", "ruff", "types-openpyxl"]
 
 [tool.uv]
 package = false
@@ -15,7 +15,7 @@ exclude-newer = "7 days"
 
 [tool.ruff]
 line-length = 100
-src = [".", "tests/e2e", "tests/staff"]
+src = [".", "tests/e2e", "tests/staff", "tests/tasks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C90", "PL", "PT", "RET", "BLE", "S", "DTZ", "PTH", "T20", "PERF"]
@@ -27,11 +27,12 @@ ignore = ["PLR2004", "PLC0415", "RUF001", "RUF002", "RUF003", "S603", "S607"]
 "staff/__main__.py" = ["T20"]
 # They run in containers of their own and call the addresses from compose.yaml.
 "telegram/*.py" = ["S108", "S310", "T20"]
+"tasks/**" = ["S108", "S310", "T20"]
 
 [tool.mypy]
 strict = true
-files = ["staff", "telegram", "tests"]
-mypy_path = ["tests/e2e", "tests/staff"]
+files = ["staff", "tasks", "telegram", "tests"]
+mypy_path = ["tests/e2e", "tests/staff", "tests/tasks"]
 
 [[tool.mypy.overrides]]
 module = "dkim"
@@ -40,5 +41,5 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
 markers = ["last: runs after all others"]
-pythonpath = [".", "tests/e2e", "tests/staff"]
+pythonpath = [".", "tests/e2e", "tests/staff", "tests/tasks"]
 filterwarnings = ["error"]

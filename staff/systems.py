@@ -43,6 +43,10 @@ class System(Protocol):
     def technical(self) -> Mapping[str, str]:
         """The accounts of programs and for emergencies: the login, and what it is for."""
 
+    @property
+    def tells_sign_ins(self) -> bool:
+        """Whether it knows when somebody was there for the last time."""
+
     def wanted(self, staff: Staff) -> dict[str, Account]:
         """The accounts that the list asks for, by login."""
 
@@ -79,6 +83,7 @@ class Mail:
     estate = "the mailbox"
     default_heir = "nobody"
     technical: Mapping[str, str] = {}
+    tells_sign_ins = True
 
     def wanted(self, staff: Staff) -> dict[str, Account]:
         return {
@@ -139,7 +144,7 @@ class Mail:
 
 @dataclass(frozen=True)
 class Application:
-    """A system with a command of its own that takes and gives JSON: the CRM and the website."""
+    """A system with a command of our own that takes and gives JSON."""
 
     title: str
     estate: str
@@ -147,6 +152,7 @@ class Application:
     technical: Mapping[str, str]
     command: tuple[str, ...]
     account_of: Callable[[Person, Staff], Account | None]
+    tells_sign_ins: bool = True
 
     def wanted(self, staff: Staff) -> dict[str, Account]:
         accounts = (self.account_of(person, staff) for person in staff.here)
@@ -176,25 +182,26 @@ class Application:
     def renew(self, login: str) -> None:
         self._call("invite", login=login)
 
-    def _call(self, action: str, **data: str | list[str]) -> str:
+    def _call(self, action: str, **data: str | list[str] | None) -> str:
         return _run(*self.command, action, given=json.dumps(data) + "\n")
 
 
 def _account_from(record: dict[str, Any]) -> Account:
-    time = record["last_sign_in"]
+    """The board tells no names, and it knows no second step."""
+    time = record.get("last_sign_in")
     return Account(
         login=record["login"],
-        name=record["name"],
+        name=record.get("name"),
         email=record["email"],
         role=record["role"],
         practices=frozenset(record.get("practices", ())),
-        has_second_step=record["has_second_step"],
+        has_second_step=record.get("has_second_step", False),
         last_sign_in=datetime.fromisoformat(time).replace(tzinfo=UTC) if time else None,
     )
 
 
 def _in_words(moved: dict[str, int] | int) -> str:
-    """The CRM counts by the kind of record, the website counts pages and articles together."""
+    """The website counts pages and articles together, the others by the kind of record."""
     if isinstance(moved, int):
         return f"pages and articles: {moved}"
     return ", ".join(f"{kind}: {number}" for kind, number in moved.items())
@@ -221,6 +228,12 @@ def _on_the_site(person: Person, _: Staff) -> Account | None:
     )
 
 
+def _on_the_board(person: Person, _: Staff) -> Account | None:
+    if not person.role.board:
+        return None
+    return Account(person.login, person.name, person.address, person.role.board)
+
+
 # The mail comes first. A new colleague needs the mailbox for the invitations to the others, and
 # whoever has left can no longer ask there for a new password.
 SYSTEMS: tuple[System, ...] = (
@@ -244,5 +257,14 @@ SYSTEMS: tuple[System, ...] = (
         technical={"admin": "for emergencies, password in secrets/site_admin_password"},
         command=("site", "wp", "fictio", "staff"),
         account_of=_on_the_site,
+    ),
+    Application(
+        title="board",
+        estate="the open cards",
+        default_heir="the team",
+        technical={"audit": "for the audit of the website, which writes cards"},
+        command=("tasks", "python3", "-m", "tasks.accounts"),
+        account_of=_on_the_board,
+        tells_sign_ins=False,
     ),
 )

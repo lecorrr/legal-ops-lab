@@ -13,6 +13,8 @@ final class ContentCommand
 {
     private const DIRECTORY = '/usr/src/content';
 
+    private const PAGE_WITH_MISTAKES = 'zrazok-z-pomylkamy';
+
     /** What was created once. It belongs to the editors, who may also have deleted it. */
     private const SEEDED_OPTION = 'fictio_seeded_content';
 
@@ -53,6 +55,19 @@ final class ContentCommand
         flush_rewrite_rules();
 
         WP_CLI::success(sprintf('created %d, updated %d, kept %d', $counts['created'], $counts['updated'], $counts['kept']));
+    }
+
+    /**
+     * Puts a page with typical mistakes on the site, for the audit to find.
+     *
+     * @param list<string> $arguments
+     */
+    public function mistakes(array $arguments): void
+    {
+        $page = get_page_by_path(self::PAGE_WITH_MISTAKES);
+        $saved = $this->save('page', self::PAGE_WITH_MISTAKES, ContentFile::read(self::DIRECTORY . '/mistakes.html'), $page->ID ?? 0);
+
+        WP_CLI::success(get_permalink($saved) . ' has them. To see what the audit says: make audit');
     }
 
     /**
@@ -102,7 +117,10 @@ final class ContentCommand
 
     private static function fingerprint(WP_Post $page): string
     {
-        return md5("{$page->post_title}\n{$page->post_excerpt}\n{$page->post_content}");
+        $searchTitle = (string) get_post_meta($page->ID, Seo::TITLE, true);
+
+        // Pages from before version 0.5 have no search title, and their marks were made without one.
+        return md5("{$page->post_title}\n{$page->post_excerpt}\n{$page->post_content}" . ($searchTitle === '' ? '' : "\n$searchTitle"));
     }
 
     /** @param int $id Of the page that is replaced, or 0. */
@@ -118,7 +136,10 @@ final class ContentCommand
             'post_excerpt' => $file->description,
             'post_content' => $file->content,
             'page_template' => $file->template,
-            'meta_input' => $file->translationKey === '' ? [] : [Translations::KEY => $file->translationKey],
+            'meta_input' => [
+                Seo::TITLE => $file->searchTitle,
+                ...($file->translationKey === '' ? [] : [Translations::KEY => $file->translationKey]),
+            ],
         ];
 
         if ($type === 'post') {

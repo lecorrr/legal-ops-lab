@@ -1,0 +1,4 @@
+# The staff tool reads the plan of the board, and Python leaves these behind. With them the image would
+# be another one after every "make staff", and "make up" would restart the task manager for nothing.
+**/__pycache__
+Dockerfile

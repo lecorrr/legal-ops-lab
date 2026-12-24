@@ -2,5 +2,7 @@
 set -euo pipefail
 
 accounts addresses
+# The task manager writes to a whole team at once, and what is refused it does not send again.
+echo "$TASKS_ADDRESS -" > /run/without-limits
 chown postfix /var/lib/postfix
 exec with-certificate smtp.fictio.test "postfix reload" postfix start-fg

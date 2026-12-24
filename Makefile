@@ -2,8 +2,8 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
-.PHONY: help up demo forge staff access new-password connect disconnect addresses down reset \
-	browser format check test
+.PHONY: help up demo forge mistakes audit week staff access new-password connect disconnect \
+	addresses down reset browser format check test
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its
 # packages and pytest plugins ahead of the virtual environment's.
@@ -37,10 +37,19 @@ demo: ## Invented clients and matters for the CRM, and a letter to the office
 forge: ## Write to a lawyer in the name of a colleague, and see the mail server refuse it
 	@! ($(call send_from_the_client,forged.eml,ostap@fictio.test))
 
+mistakes: ## Put a page with typical mistakes on the site, for the audit to find
+	docker compose exec -T site wp fictio content mistakes
+
+audit: ## Look at the whole site now, and bring the board up to date
+	docker compose exec -T audit python3 -m tasks.audit now
+
+week: ## Tell the office now what the week was like on the board
+	docker compose exec -T audit python3 -m tasks.audit week
+
 staff: ## Open, change and close accounts as staff/people.toml says (asks first)
 	@python3 -m staff apply
 
-access: ## Who can open what in the mail, the CRM and the website
+access: ## Who can open what in the mail, the CRM, the website and on the board
 	@python3 -m staff access
 
 new-password: ## End the sessions and passwords of somebody: make new-password NAME=ostap
@@ -78,7 +87,7 @@ check: ## Style, static analysis and unit tests (no lab needed)
 	$(UV) ruff format --check .
 	$(UV) ruff check .
 	$(UV) mypy
-	$(UV) pytest tests/staff tests/automation
+	$(UV) pytest tests/staff tests/automation tests/tasks
 
 test: ## End-to-end tests against a second, empty lab that is removed afterwards
 	scripts/secrets.sh

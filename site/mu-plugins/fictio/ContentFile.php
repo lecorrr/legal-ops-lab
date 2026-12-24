@@ -9,10 +9,11 @@ use RuntimeException;
 /** A page in the repository: "name: value" lines, an empty line, and the blocks. */
 final readonly class ContentFile
 {
-    private const FIELDS = ['title', 'description', 'translation', 'template', 'date'];
+    private const FIELDS = ['title', 'search-title', 'description', 'translation', 'template', 'date'];
 
     private function __construct(
         public string $title,
+        public string $searchTitle,
         public string $description,
         public string $translationKey,
         public string $template,
@@ -41,6 +42,7 @@ final readonly class ContentFile
 
         return new self(
             title: $values['title'],
+            searchTitle: $values['search-title'],
             description: $values['description'],
             translationKey: $values['translation'],
             template: $values['template'],

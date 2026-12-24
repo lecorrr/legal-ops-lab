@@ -212,6 +212,7 @@ def test_the_report_shows_who_can_open_what(nova: Colleague) -> None:
         "  mail     nova@",
         "  CRM      Intake manager, personal-data",
         "  website  editor",
+        "  board    Офіс, a password alone opens it",
     ]
 
 

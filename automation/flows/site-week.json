@@ -1,0 +1,79 @@
+{
+  "id": "site-week",
+  "name": "The website in a week",
+  "description": "The audit of the website says on Monday what was done on its board and what is late, and the office reads it in Telegram. The audit gets its answer only when Telegram has taken the message, and tries again if not.",
+  "nodes": [
+    {
+      "id": "0775c655-5235-5a5f-9f22-c9ac9174bde4",
+      "name": "The audit reports",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "site-week",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "noData",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "audit",
+          "name": "Audit of the website"
+        }
+      },
+      "webhookId": "site-week"
+    },
+    {
+      "id": "ec101b89-94b2-58f8-8ae0-269d65447f42",
+      "name": "Tell the office",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_OFFICE_CHAT }}",
+        "text": "=<b>Сайт за тиждень</b>\nЗроблено: {{ $json.body.done }}\nВідкрито: {{ $json.body.open }}{{ $json.body.unassigned ? ', з них без виконавця: ' + $json.body.unassigned : '' }}\nПрострочено: {{ $json.body.overdue.length }}{{ $json.body.overdue.slice(0, 5).map(card => '\\n• ' + card.label + ' ' + card.title.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + ' (' + [card.people.replaceAll('&', '&amp;').replaceAll('<', '&lt;'), 'до ' + card.due].filter(Boolean).join(', ') + ')').join('') }}\n\n{{ $json.body.board }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "The audit reports": {
+      "main": [
+        [
+          {
+            "node": "Tell the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "failures",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}

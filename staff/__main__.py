@@ -1,4 +1,4 @@
-"""Brings the accounts in the mail, the CRM and the website to the list in staff/people.toml."""
+"""Brings the accounts in the mail, the CRM, the website and on the board to staff/people.toml."""
 
 import argparse
 import os

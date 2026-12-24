@@ -9,25 +9,34 @@
 # Who changed what, and when: git log -p staff/people.toml
 
 # What a role opens. Everybody has a mailbox as well, unless they have an email somewhere else.
-# "crm" names a role from crm/module/Resources/setup/roles.json, or "admin".
+# "crm" names a role from crm/module/Resources/setup/roles.json, or "admin". "board" is a team from
+# tasks/board.toml.
 [roles.administrator]
 crm = "admin"
 site = "administrator"
+board = "Адміністратори"
 
 [roles.intake-manager]
 crm = "Intake manager"
 site = "editor"
+board = "Офіс"
 
 [roles.lawyer]
 crm = "Lawyer"
 
-[roles.contractor]
+# Writes texts, titles and descriptions on the site.
+[roles.seo]
 site = "editor"
+board = "SEO"
+
+# Works on the code. It comes as a pull request, so there is nothing to sign in to but the board.
+[roles.developer]
+board = "Розробка"
 
 [people.taras]
 name = "Тарас Ліщина"
 role = "administrator"
-addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm", "automation"]
+addresses = ["it", "postmaster", "abuse", "dmarc", "site", "crm", "automation", "tasks"]
 equipment = ["ThinkPad T14, №1", "ключ від серверної, №2"]
 
 [people.marta]
@@ -58,6 +67,12 @@ equipment = ["ThinkPad E14, №7"]
 # From outside: an email of their own, no mailbox here, and always a last day.
 [people.olena]
 name = "Олена Синиця"
-role = "contractor"
+role = "seo"
 email = "olena@seo.example"
 leaves = 2027-04-01
+
+[people.maksym]
+name = "Максим Байда"
+role = "developer"
+email = "maksym@code.example"
+leaves = 2027-07-01

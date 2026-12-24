@@ -4,14 +4,16 @@
 
 | Service | Owns | Talks to |
 |---|---|---|
-| `edge` (Caddy) | HTTPS for all names, and the only published ports besides the editor of n8n (all of them on loopback) | `site`, `crm`, `webmail`, `outside`, `telegram`, `ca` |
+| `edge` (Caddy) | HTTPS for all names, and the only published ports besides the editor of n8n (all of them on loopback) | `site`, `crm`, `webmail`, `tasks`, `outside`, `telegram`, `ca` |
 | `site` (WordPress on Apache) | pages, forms, requests that wait for the CRM | `db`, `smtp`, the CRM through `edge` |
 | `site-cron` (same image) | everything WordPress does on a timer, every minute | the same as `site` |
 | `crm` (EspoCRM on Apache) | inquiries, clients, matters, readers of the news, who may see what | `db`, `smtp` |
 | `crm-daemon` (same image) | EspoCRM's jobs: mail, the news by mail, reports of new inquiries | `db`, `smtp`, `automation` |
 | `automation` (n8n) | the flows between the systems, and the keys they use | the CRM through `edge`, `telegram`, `smtp` |
 | `telegram-updates` | asks Telegram what people have written, and hands on the commands | `telegram`, `automation` |
-| `db` (MariaDB) | two databases, `site` and `crm`, each with its own account | |
+| `tasks` (Vikunja) | the board for the work on the website, and who is on which team | `db`, `smtp` |
+| `audit` (same image) | looks at the site, writes cards, checks what people say is done | the site through `edge`, `tasks`, `automation` |
+| `db` (MariaDB) | three databases, `site`, `crm` and `tasks`, each with its own account | |
 | `dns` (NSD) | the firm's zone, and that of an invented client | |
 | `resolver` (dnsmasq) | whom to ask about a name, for the programs that need the internet | `dns`, the DNS of the internet |
 | `ca` (Caddy) | the authority that signs certificates, and its key | the server that asks, on port 80 |
@@ -22,22 +24,23 @@
 | `outside` (Mailpit) | the mailboxes of everybody who is not the firm; nothing leaves the lab | |
 | `telegram` | stands in for Telegram: its Bot API, and the phones of the readers | |
 
-`databases`, `crm-setup` and `site-setup` run once at every start and bring the databases, the
-CRM and the site to the state this repository describes. A second run changes nothing. The
-CRM's settings and roles follow the repository, so a change made in its admin area lasts until
-the next start. Practices and working hours belong to the people who edit them: they are created
-once and never overwritten. Pages follow the repository until somebody edits them, and from then on
-they belong to their editor. Passwords and keys are read at the start, so `make up` starts
-everything again when a file in `secrets/` has changed.
+`databases`, `crm-setup`, `site-setup` and `tasks-setup` run once at every start and bring the
+databases, the CRM, the site and the board to the state this repository describes. A second run changes
+nothing. The CRM's settings and roles follow the repository, so a change made in its admin area lasts
+until the next start, and so does another name for the board or one of its columns. Practices and
+working hours belong to the people who edit them: they are created once and never overwritten. Pages
+follow the repository until somebody edits them, and from then on they belong to their editor.
+Passwords, keys and settings are read at the start, so `make up` starts everything again when a file
+that a container reads from this directory has changed.
 
 People and their accounts are not part of the start. `staff/people.toml` names them, and a small
-program on the administrator's computer brings the mail, the CRM and the website to that list when a
-person says so. Only a new, empty lab gets everybody at once.
+program on the administrator's computer brings the mail, the CRM, the website and the board to that list
+when a person says so. Only a new, empty lab gets everybody at once.
 
 The code of the site and the CRM is in the images, and so are the flows. The containers cannot change
 it, and a new version is a new image. State lives in the databases and in volumes: uploads, EspoCRM's
-own files, the mailboxes with their passwords, the list of mailboxes, the mail that waits, and n8n's own
-database.
+own files, the mailboxes with their passwords, the list of mailboxes, the mail that waits, n8n's own
+database, and the files on the cards.
 
 ## The way of a request
 
@@ -126,6 +129,35 @@ When somebody leaves, the account in the CRM is switched off and stays, because 
 name their lawyer. The one on the website is deleted, and its pages change hands. The mailbox stays
 on the disk, closed. Whoever has its address from then on may read it, and nobody may change it.
 
+## The way of a card
+
+```mermaid
+stateDiagram-v2
+    state "Черга" as queue
+    state "У роботі" as work
+    state "На перевірці" as review
+    state "Зроблено" as done
+    [*] --> queue: a mistake that the audit has found, or a wish of a person
+    queue --> work: somebody takes it
+    work --> review: "it is done"
+    review --> work: something is missing, and the audit says what
+    review --> done: the site is as it should be
+    done --> queue: the same mistake is back within 30 days
+```
+
+At three at night the audit opens every page of the site, its files and its links, the way a visitor and
+a search engine do. A rule yields the pages that are not as they should be, and these pages are the list
+on one card. Between two nights it looks once a minute whether somebody waits for it: a card is said to
+be done, or there is a new table with a brief. Then it visits the site again and answers on the card.
+
+Which rule a card belongs to and what has become of each page is written on the card itself. So the
+audit keeps no notes of its own, a restart loses nothing, and two looks at the same site write nothing
+twice. When the site or the board has trouble it does nothing, because whatever it found then would be
+wrong.
+
+A brief is a table on a card, and its rows become the list. Cards without either are between people, and
+the audit leaves them alone.
+
 ## Modules and what they may use
 
 | Module | Does | May use |
@@ -144,19 +176,28 @@ on the disk, closed. Whoever has its address from then on may read it, and nobod
 | `crm/module/Hooks`, `Classes` | connect the tools to EspoCRM's events | the tools |
 | `crm/client` | corrects the page where a colleague chooses a password | EspoCRM's pages |
 | `staff/people.py`, `staff/plan.py` | the list, what is wrong with it, and what differs | plain Python |
-| `staff/systems.py` | how to ask and change the mail, the CRM and the website | `docker compose exec` |
+| `staff/systems.py` | how to ask and change the mail, the CRM, the website and the board | `docker compose exec` |
 | `automation/flows` | what happens between the systems, step by step | the CRM's API, Telegram, mail |
 | `automation/apply.mjs` | puts the flows and their keys into n8n when they have changed | n8n's commands |
 | `telegram/updates.py` | asks Telegram for messages, leaves out what people write | plain Python |
 | `telegram/standin.py` | Telegram for the lab | plain Python |
+| `tasks/setup.py`, `tasks/board.toml` | the board, its columns and teams | the API of the task manager |
+| `tasks/accounts.py` | opens and closes accounts on the board for the staff tool | the API and the command line of the task manager |
+| `tasks/audit/crawl.py` | visits every page once | the site, `page.py` |
+| `tasks/audit/page.py`, `rules.py` | what a page says, and what is wrong with it | plain Python |
+| `tasks/audit/rules.toml` | how long, how heavy, which words; who gets the card and what it says | |
+| `tasks/audit/brief.py` | reads a table and compares the site with it | openpyxl |
+| `tasks/audit/work.py`, `review.py` | what happens to which card, and what is said about it | `cards.py`, the results of the others |
+| `tasks/audit/cards.py` | reads and writes cards | the API of the task manager |
+| `edge/apache.conf` | what a program in Apache needs behind the edge | |
 | `mail/bin/accounts` | who may sign in, who writes from which address, who reads an old mailbox | Dovecot |
 | `mail/bin/with-certificate` | gets a certificate, renews it, runs the server that shows it | certbot |
 | `mail/rspamd` | what is refused, marked and signed | Rspamd |
 | `dns/zones` | every name and what it promises | |
 
-The unit tests load `Core` and `Domain` without WordPress and EspoCRM, and the plan without Docker, so
-a call to any of them fails there. The website and the CRM share one thing, the fields of an inquiry; the end-to-end
-tests check them against each other.
+The unit tests load `Core` and `Domain` without WordPress and EspoCRM, and the plan and the audit
+without Docker, so a call to any of them fails there. The website and the CRM share one thing, the
+fields of an inquiry; the end-to-end tests check them against each other.
 
 ## Decisions
 
@@ -266,6 +307,33 @@ left out before anything stores it.
 once and a hundred times. The stand-in answers and refuses as the documentation of the Bot API says.
 With the token of a real bot the same flows talk to Telegram.
 
+**The site says whether a card is done.** A person who wants to go home says "done" and means it. So the
+card closes when the page is as it should be, whoever has moved it and wherever to. That takes the
+administrator out of the middle: nobody opens forty pages by hand to see whether an agency did what it
+has invoiced.
+
+**One card for a kind of mistake, and not one for each page.** Forty pages without a description are one
+task for one person and one hour. Forty cards would be a reason to close the board.
+
+**The audit is a visitor.** It has no account on the site and does not ask WordPress anything. So it
+also finds what the theme, the edge or a wrong setting breaks, and it would work for a site made by
+somebody else, with another address in `SITE_URL`.
+
+**Words are matched, people decide.** Article 13 of the
+[Rules of Advocate Ethics](https://unba.org.ua/assets/uploads/397cb18fd14535af5535_file.pdf) forbids
+advocates to praise themselves, to criticise others and to raise hopes about the result. A list of
+expressions finds "гарантуємо" and cannot know that a sentence is about the guarantees of a contract.
+A page like that goes on the list of exceptions, with the reason beside it.
+
+**A task manager of the firm's own.** Nothing on the board is about a client, so Trello or Asana would
+do as well. Two things decided it. Whoever leaves is out on the same day as everywhere else, because the
+staff list knows this board too. And the program that writes cards needs no paid seat. Vikunja is one
+program that takes 120 MB.
+
+**Contractors get in where their work is.** The SEO specialist writes on the site and has the board. The
+developer has the board alone: code comes as a pull request, the pipeline tests it, and the
+administrator puts it on the server. Both have a last day in the staff list from the first one on.
+
 ## What could go wrong
 
 | Threat | What stands against it | Test |
@@ -274,12 +342,17 @@ With the token of a real bot the same flows talk to Telegram.
 | The form tells a curious visitor whom the firm works for | The CRM's answer holds only what was sent. The site never says that a check found something. | `test_the_answer_does_not_tell_whom_the_firm_works_for` |
 | A lawyer reads the other side's story and has to give up the matter | A possible conflict goes only to the intake manager. | `test_checks_for_a_conflict_before_a_lawyer_sees_it` |
 | A lawyer looks into a colleague's matter | Roles limit lawyers to their own records, the parties of a matter included. | `test_a_lawyer_sees_*` |
-| Somebody who left goes on reading | Everything closes in one step: sign-ins, open sessions, links that were sent earlier, and the connection on which a mail program is just sending. | `test_whoever_leaves_is_out_at_once_and_a_colleague_takes_over` |
+| Somebody who left goes on reading | Everything closes in one step: sign-ins, open sessions, links that were sent earlier, and the connection on which a mail program is just sending. | `test_whoever_leaves_is_out_at_once_*` |
 | Nobody answers a client whose lawyer has left | The successor gets the mail, the open matters and the new requests, and the list refuses to let anybody go without one. | the same, `test_a_mistake_about_leaving_is_named` |
 | A password for the CRM or the website is stolen | It opens nothing without the code, over the API as well. A second step that somebody switched off is noticed and comes back. | `test_the_password_alone_does_not_open_the_crm`, `test_the_site_opens_with_the_code_*`, `test_a_second_step_*` |
 | A laptop with open sessions is lost | One command ends the sessions and all passwords of its owner. | `test_after_a_lost_password_nothing_old_works` |
 | An old invitation is found in a mailbox | A link works once and for one or two days, and a new one ends it. | `test_a_link_works_once` |
 | Somebody has an account that nobody knows about | `make access` and `make staff` compare the list with what is there, API keys included. | `test_a_stranger_is_found_*` |
+| A contractor says that something is done, and it is not | The audit looks at the site before a card closes, also when somebody has closed it by hand. | `test_a_card_is_accepted_only_when_the_page_is_repaired`, `test_a_brief_is_accepted_*` |
+| A contractor sees what is none of their business | The developer has an account on the board and nowhere else. Nobody there can list the others, share the board or invite anybody. | `test_somebody_from_outside_sees_the_board_and_nothing_else` |
+| Somebody keeps a way to the board that no list knows | No sign-up, no links that open it without an account, no keys for programs: the edge refuses them. | `test_nobody_can_open_the_board_without_an_account`, `test_nobody_gets_an_account_or_a_key_by_themselves` |
+| An agency promises victories in the firm's name | The audit reads every page and every brief for what an advocate may not write. | `test_mistakes_become_cards_*`, `test_the_author_hears_*` |
+| A file on a card attacks the program that reads it | It reads tables only, up to a size, also unpacked, and runs without rights on a disk that it cannot change. | `test_a_small_file_with_too_much_in_it_is_not_unpacked` |
 | Requests get lost while the CRM is down | The queue, and a mail to the administrator after 15 minutes. | `test_requests_wait_for_a_crm_that_is_down` |
 | A copy of the site's database leaks | Requests in it are encrypted with a key that is not in the database, and delivered ones are deleted after 30 days. | `test_requests_wait_for_a_crm_that_is_down`, `DeliveryRulesTest` |
 | Somebody gets advertising they did not ask for | Only an address whose owner pressed the button in a letter counts, and the card keeps the text they agreed to. In Telegram the bot asks first. | `test_only_whoever_confirmed_gets_the_news`, `test_a_reader_in_telegram_agrees_reads_and_leaves` |
@@ -312,8 +385,17 @@ Accepted for now:
   reason to use Google Workspace or Microsoft 365 for the mail of a real firm, where it has one.
 - The account `admin` of the CRM and the website has no second step, so that it works while the mail
   is down. Its password is in a file on the server, and whoever reads that can do anything there.
+- The board opens with a password alone. There is nothing on it but the work on the website. Vikunja has
+  a second step, but nobody could take it away again from somebody who has lost the phone, so it is off.
+  Where the firm has Google Workspace or Microsoft 365, sign in there (Vikunja speaks OpenID Connect).
+- Ten wrong passwords lock an account on the board, whoever typed them. Its owner gets a letter with a
+  way out. The account of the audit has nobody to read it, and comes back with the next `make up`.
+- The page for a forgotten password tells whether an address has an account on the board.
+- Whoever may write cards may also give the board and its columns another name. The audit then says so
+  in its log and waits for `make up`.
 - The name server and the mail server have no second one that would take over.
-- When n8n itself is down, nobody is told (0.6). The lawyers get their mail from the CRM all the same.
+- When n8n or the audit itself is down, nobody is told (0.6). The lawyers get their mail from the CRM
+  all the same.
 - When Telegram fails in the middle of an issue, the readers of that minute do not get it. The mail to
   the administrator says how many they were.
 - Answers of foreign mail servers to an issue ("no such address") are read by a person at `news@`.
@@ -327,9 +409,15 @@ Accepted for now:
 - **A new practice:** `Form::PRACTICES` and `Labels` on the site, `practice-areas.json` in the
   CRM, and a page in `site/content`.
 - **A new name on the web:** a record in `dns/zones/fictio.test.zone`, a block in `edge/Caddyfile`,
-  the name in the health check of `edge`, and one in `WEB` in `tests/e2e/test_domain.py`. The
+  the name in the health check of `edge`, in `scripts/addresses.sh`, and in `WEB` in
+  `tests/e2e/test_domain.py`. The
   certificate comes by itself.
 - **A new colleague, a new role:** a section in `staff/people.toml`, then `make staff`.
+- **A new rule for the audit:** a function in `tasks/audit/rules.py` that finds the pages, a section
+  with the same name in `rules.toml` that says who gets the card and what is on it, and a line in
+  `tests/tasks/test_rules.py`. The audit does not start when one of the first two is missing.
+- **A page that is as it should be although a rule does not like it:** its address under `except` in
+  that rule, with the reason beside it, then `make up`.
 - **Another system with accounts:** a class in `staff/systems.py` that can say who has an account, and
   can save, close and renew one. Then a line in `SYSTEMS` there. The plan, the question and the report
   come by themselves.

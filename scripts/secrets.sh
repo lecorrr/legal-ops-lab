@@ -19,7 +19,8 @@ for name in db_root_password site_db_password crm_db_password crm_admin_password
     site_admin_password site_salt site_mail_password crm_mail_password news_mail_password \
     news_key automation_mail_password automation_password automation_key automation_api_key \
     automation_hook_key website_api_key website_api_secret webmail_key telegram_token \
-    telegram_updates_key; do
+    telegram_updates_key tasks_key tasks_db_password tasks_mail_password tasks_audit_password \
+    audit_hook_key; do
     if [[ ! -s $name ]]; then
         # The CRM has no room for a longer news_key, and 128 bits are plenty for all of them.
         openssl rand -hex 16 > "$name"

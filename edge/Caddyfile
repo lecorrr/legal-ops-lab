@@ -10,6 +10,11 @@
 	# At half-time, as the mail server does. That leaves three days for a repair.
 	renewal_window_ratio 0.5
 	renew_interval {$CERT_CHECK_SECONDS}s
+
+	# Without HTTP/3. It needs UDP, and only TCP is open.
+	servers {
+		protocols h1 h2
+	}
 }
 
 (lab) {
@@ -22,6 +27,14 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
 		-X-Powered-By
+	}
+}
+
+# Apache closes a connection after 5 seconds without a request. The edge has to be the first to do
+# so, or a visitor's form can go into a connection that is just being closed, and is lost.
+(apache) {
+	transport http {
+		keepalive 3s
 	}
 }
 
@@ -43,19 +56,38 @@ https://www.fictio.test:{$HTTPS_PORT} {
 		method POST
 		path_regexp ^/api/v1/Campaign/unsubscribe/[0-9a-z]+$
 	}
-	reverse_proxy @unsubscribe crm:80
+	reverse_proxy @unsubscribe crm:80 {
+		import apache
+	}
 
-	reverse_proxy site:80
+	reverse_proxy site:80 {
+		import apache
+	}
 }
 
 https://crm.fictio.test:{$HTTPS_PORT} {
 	import lab
-	reverse_proxy crm:80
+	reverse_proxy crm:80 {
+		import apache
+	}
 }
 
 https://mail.fictio.test:{$HTTPS_PORT} {
 	import lab
-	reverse_proxy webmail:8000
+	reverse_proxy webmail:8000 {
+		import apache
+	}
+}
+
+https://tasks.fictio.test:{$HTTPS_PORT} {
+	import lab
+
+	# Keys for programs, and accounts of bots. They would go on working with a new password, and no
+	# list knows them.
+	@keys path_regexp ^/api/v[12]/(tokens|user/bots)(/|$)
+	respond @keys 403
+
+	reverse_proxy tasks:3456
 }
 
 https://outside.fictio.test:{$HTTPS_PORT} {

@@ -11,6 +11,7 @@
     -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
     -o smtpd_client_auth_rate_limit=30
     -o smtpd_client_message_rate_limit=30
+    -o smtpd_client_event_limit_exceptions=texthash:/run/without-limits
 pickup      unix        n       -      n      60     1       pickup
 cleanup     unix        n       -      n      -      0       cleanup
 # Mail of the staff leaves without the line that says at which address they were sitting. Letters
