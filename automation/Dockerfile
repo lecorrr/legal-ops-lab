@@ -1,6 +1,6 @@
 # Version 3 came out in December 2026. Version 2 gets security fixes until December 2027, which
 # leaves the new one a year to settle.
-FROM n8nio/n8n:2.50.17
+FROM n8nio/n8n:2.50.18
 
 COPY flows /srv/flows
 COPY apply.mjs /srv/
